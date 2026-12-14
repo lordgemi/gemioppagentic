@@ -1,0 +1,31 @@
+{
+ "gpu": {
+  "vendor": "amd",
+  "name": "AMD Radeon RX 6900 XT",
+  "vram_gb": 16.0
+ },
+ "profile": "amd-16gb",
+ "when": "2026-12-14 23:00",
+ "speed": [
+  "agent OFF: first burst 7 lines, last shown at 3.41s | later lines: median 0.83s, max 1.37s (n=14) | read median 0.40s, translate median 0.29s",
+  "agent ON : first burst 7 lines, last shown at 1.92s | later lines: median 0.69s, max 1.21s (n=14) | read median 0.27s, translate median 0.15s"
+ ],
+ "reader": {
+  "accuracy": 0.9501,
+  "s_per_line": 0.383
+ },
+ "agent": {
+  "brain": "qwen3.5:4b",
+  "translator": "hf.co/tencent/Hy-MT3-7B-GGUF:Q4_K_M",
+  "passed": 53,
+  "of": 54,
+  "unneeded_edits": 3,
+  "p90_seconds": 1.64,
+  "glossary_when_needed": 1,
+  "avg_seconds": 1.06,
+  "avg_tool_calls": 0.7,
+  "median_seconds": 1.38,
+  "avg_turns": 0.7,
+  "fast": true
+ }
+}

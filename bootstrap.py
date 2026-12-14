@@ -219,9 +219,17 @@ def ensure_tuning(report):
     if sys.platform != "win32":
         return False
     import winreg
+    tuning = dict(OLLAMA_TUNING)
+    try:
+        import gpu_profile                 # per-vendor Ollama settings
+        prof = gpu_profile.current()
+        tuning = prof["ollama"]
+        report(f'Graphics card: {prof["gpu"]["name"]} ({prof["gpu"]["vram_gb"]} GB), profile {prof["name"]}')
+    except Exception:
+        pass
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0,
                         winreg.KEY_READ | winreg.KEY_WRITE) as k:
-        for name, value in OLLAMA_TUNING.items():
+        for name, value in tuning.items():
             try:
                 cur, _t = winreg.QueryValueEx(k, name)
             except FileNotFoundError:

@@ -27,3 +27,6 @@ bench/results/*.err
 # Old GemiOppa exe build (does not include the agentic pipeline)
 *.spec
 build_exe.ps1
+
+# Built installer (publish it as a GitHub Release asset, not in git)
+setup/Output/

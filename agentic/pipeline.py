@@ -166,7 +166,13 @@ class AgenticPipeline:
             ollama.chat(self.s.VISION_MODEL, [{"role": "user", "content": "hi"}], num_predict=1)
             langid.detect("hola que tal amigos")      # lingua loads lazily: 1.65 s on first use
             self.translator_pair("Korean", "English").translate_batch(["안녕"])
-            self.overlay.set_status("ready", ok=True)
+            try:
+                import gpu_profile
+                prof = gpu_profile.current()
+                mode = "gaming mode" if bool(self.s.GAMING_MODE) else "normal mode"
+                self.overlay.set_status(f'ready · {prof["gpu"]["name"]} {prof["gpu"]["vram_gb"]:g} GB · {mode}', ok=True)
+            except Exception:
+                self.overlay.set_status("ready", ok=True)
         except Exception as e:
             self.overlay.set_status(f"model load failed: {e}", ok=False)
 

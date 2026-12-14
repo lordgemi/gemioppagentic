@@ -15,7 +15,8 @@ param(
     [string]$Source = "",          # install from a local folder instead of GitHub (testing)
     [switch]$NoShortcut,
     [switch]$SkipModels,
-    [switch]$PrivatePython          # always use a private Python, even if 3.11 is installed
+    [switch]$PrivatePython,         # always use a private Python, even if 3.11 is installed
+    [switch]$NoPause                # don't wait for Enter after an error (automation)
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,6 +36,16 @@ if (-not $InstallDir) {
     }
 }
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+try { Start-Transcript -Path (Join-Path $InstallDir "install.log") -Force | Out-Null } catch { }
+# Any error: say what failed and keep the window open so it can be read.
+trap {
+    Write-Host ""
+    Write-Host "Install failed: $_" -ForegroundColor Red
+    Write-Host "Run it again to resume; finished steps are skipped. Log: $(Join-Path $InstallDir 'install.log')"
+    try { Stop-Transcript | Out-Null } catch { }
+    if (-not $NoPause) { Read-Host "Press Enter to close" | Out-Null }
+    exit 1
+}
 Write-Host "GemiOppagentic will be installed in: $InstallDir"
 
 # ----- 1. app files ---------------------------------------------------------
@@ -122,5 +133,6 @@ if (-not $NoShortcut) {
     }
 }
 
+try { Stop-Transcript | Out-Null } catch { }
 Step "Done. Start GemiOppagentic from the Desktop or Start Menu shortcut."
 Write-Host "   (or run: `"$(Join-Path $InstallDir '.venv\Scripts\python.exe')`" `"$(Join-Path $InstallDir 'main.py')`")"

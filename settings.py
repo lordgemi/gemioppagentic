@@ -76,8 +76,16 @@ class Settings:
             json.dump(data, f, indent=2, ensure_ascii=False)
 
     def get(self, key):
+        """settings.json first, then this PC's GPU profile, then config.py."""
         if key in self._values:
             return self._values[key]
+        try:
+            import gpu_profile
+            prof = gpu_profile.current()["settings"]
+            if key in prof:
+                return prof[key]
+        except Exception:
+            pass
         return getattr(config, key)
 
     def set(self, key, value):

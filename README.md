@@ -15,7 +15,10 @@ makes translations better. An "agent trace" window shows every step live.
 
 ## Install (Windows 10/11, NVIDIA or AMD GPU with 8 GB+ VRAM, 16 GB recommended)
 
-Open PowerShell and run:
+Run **GemiOppagentic-Setup.exe** (from the Releases page): a normal setup
+wizard with a Start Menu entry and an uninstaller in Apps & features.
+
+Or, without the .exe, open PowerShell and run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/lordgemi/gemioppagentic/main/install.ps1 | iex"
@@ -31,6 +34,9 @@ The installer needs nothing pre-installed except an up-to-date GPU driver. It:
 4. installs Ollama, turns on its speed settings (flash attention, 3 parallel
    slots) and downloads the models (about 16 GB)
 5. adds Desktop and Start Menu shortcuts
+
+Build the Setup.exe yourself with [Inno Setup 6](https://jrsoftware.org/isinfo.php):
+`ISCC.exe setup\GemiOppagentic.iss` (output in `setup\Output`).
 
 Re-running it repairs or updates an install; your settings and learned
 glossaries are kept.
@@ -56,6 +62,15 @@ Options are in `config.py` (copy any of them into `settings.json` to override):
 | `SHOW_TRACE` | `True` | the agent trace window |
 | `PADDLE_SECOND_OPINION` | `False` | also read lines with PaddleOCR; disagreement flags the line |
 | `PIPELINE` | `"agentic"` | `"classic"` = the original GemiOppa OCR path |
+
+## Graphics card profiles
+
+At install and at every start, GemiOppagentic detects the graphics card
+(vendor and real VRAM) and picks a profile: the Ollama speed settings for that
+vendor, and gaming mode by default on cards under 14 GB (it needs ~6.4 GB
+instead of ~10.6 GB). The status bar shows the card and mode. Settings you
+choose yourself always win. On a new PC, `bench\gpu_check.py` measures speed
+and accuracy there (~10 minutes) so the profile can be tuned from real numbers.
 
 ## Models (picked by bake-off, December 2026)
 
