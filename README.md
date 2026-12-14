@@ -15,8 +15,9 @@ makes translations better. An "agent trace" window shows every step live.
 
 ## Install (Windows 10/11, NVIDIA or AMD GPU with 8 GB+ VRAM, 16 GB recommended)
 
-Run **GemiOppagentic-Setup.exe** (from the Releases page): a normal setup
-wizard with a Start Menu entry and an uninstaller in Apps & features.
+Download **[GemiOppagentic-Setup.exe](https://github.com/lordgemi/gemioppagentic/releases/latest/download/GemiOppagentic-Setup.exe)**
+and run it: a normal setup wizard with a Start Menu entry and an uninstaller
+in Apps & features. (All versions: [Releases](https://github.com/lordgemi/gemioppagentic/releases).)
 
 Or, without the .exe, open PowerShell and run:
 
