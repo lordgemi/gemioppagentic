@@ -124,7 +124,36 @@ def find_bands(img, min_h=6):
     return out
 
 
-def group_messages(img, bands, history=None):
+def _message_gap(bands, text_h, gap_history):
+    """The spacing that separates two messages, learned from this chat.
+
+    Every chat site spaces wrapped lines tighter than separate messages, but
+    by different amounts, so no fixed number. Gaps seen so far fall into two
+    clusters (two-means); the threshold is the midpoint. Until enough gaps
+    were seen, ~one text height is the starting guess."""
+    gaps = [b[0] - a[1] for a, b in zip(bands, bands[1:]) if b[0] - a[1] > 0]
+    pool = list(gap_history or []) + gaps
+    if gap_history is not None:
+        gap_history.extend(gaps)
+    guess = max(4, round(0.92 * text_h))
+    if len(pool) < 12:
+        return guess
+    pool = sorted(pool)
+    lo, hi = pool[0], pool[-1]
+    if hi - lo < 4:
+        return guess                      # one cluster only: no information
+    for _ in range(20):                   # two-means on 1-D gaps
+        mid = (lo + hi) / 2
+        a = [g for g in pool if g <= mid] or [lo]
+        b = [g for g in pool if g > mid] or [hi]
+        lo, hi = sum(a) / len(a), sum(b) / len(b)
+    # Gap alone only decides when it is clearly a message gap (near the
+    # message cluster's mean). Ambiguous gaps defer to what the line starts
+    # with (badges, a coloured name): those decide in _starts_message.
+    return max(4, int((max(a) + min(b)) / 2 + 0.5), int(hi) - 2)
+
+
+def group_messages(img, bands, history=None, gap_history=None):
     """Wrapped lines -> one chat message each.
 
     Chats put more space between two messages than between the wrapped lines
@@ -139,22 +168,22 @@ def group_messages(img, bands, history=None):
     arr = np.asarray(img.convert("RGB")).astype(int)
     ink = _ink_mask(arr)
     left_h = {band: _left_height(ink[band[0]:band[1]]) for band in bands}
-    # Plain text height: the short lines. Not the median: in a chat of
-    # one-line messages most lines carry badges and are taller. Words with no
-    # tall letters ("veas", "ns") are shorter still, so those are left out.
-    # The chat's font doesn't change, so `history` (a deque kept by the
-    # caller) carries the estimate across frames: a small frame with two
-    # lines can't throw it off.
+    # Text height = the typical WORD height (most blobs on any line are
+    # words; badges and emotes are the minority), so it holds even when
+    # nearly every line carries badges. The chat's font doesn't change, so
+    # `history` (a deque kept by the caller) carries it across frames.
+    word_h = {}
+    for band in bands:
+        hs = sorted(x[3] for x in _blobs(ink[band[0]:band[1]]))
+        word_h[band] = hs[len(hs) // 2] if hs else 0
+    hv = [h for h in word_h.values() if h >= 6]
     if history is not None:
-        history.extend(left_h.values())
-        pool = list(history)
-    else:
-        pool = list(left_h.values())
-    pool = sorted(h for h in pool if h >= 6) or [12]
-    med = pool[len(pool) // 2]
-    pool = [h for h in pool if h >= 0.75 * med] or pool
-    text_h = pool[len(pool) // 4]
-    new_gap = max(4, round(0.92 * text_h))   # wrapped: <= 10 px, new: >= 12 at 12-13 px text
+        history.extend(hv)
+        hv = list(history)
+    hv = sorted(hv) or [12]
+    text_h = hv[len(hv) // 2]
+
+    new_gap = _message_gap(bands, text_h, gap_history)
     groups = []
     prev_bottom = None
     for a, b in bands:
@@ -172,13 +201,6 @@ def group_messages(img, bands, history=None):
         prev_bottom = b
     for g in groups:
         g["cut_bottom"] = g["bottom"] >= img.height - 1
-        g["reply"] = False
-    # "Replying to @x: ..." sits right on top of the message it belongs to
-    # (4 px on Twitch, vs 12+ between messages). It quotes an older message,
-    # so it is not read at all.
-    for g, nxt in zip(groups, groups[1:]):
-        if len(g["bands"]) == 1 and nxt["top"] - g["bottom"] <= 0.45 * text_h:
-            g["reply"] = True
     # A first line without room above it may be the tail of a message whose
     # start scrolled away; tall first lines (badges) are real starts.
     if groups and groups[0]["cut_top"]:

@@ -109,6 +109,7 @@ class AgenticPipeline:
         self._mt_cache = collections.OrderedDict()
         self._frame_no = 0
         self._line_heights = collections.deque(maxlen=400)   # learns the chat's font size
+        self._gaps = collections.deque(maxlen=400)           # ...and its message spacing
         self.crops = collections.OrderedDict()
         self._translators = {}
         self._tl_lock = threading.Lock()
@@ -247,9 +248,23 @@ class AgenticPipeline:
                 continue                    # longer: the rest scrolled in (see _completes)
             if same_user and difflib.SequenceMatcher(None, m, src).ratio() > 0.85:
                 return True
-            if len(m) >= 12 and m in src:
+            # Half of a message re-read later is a repeat, but only across
+            # frames: two messages in one frame can share words ("Despues
+            # dicen que los" then "Despues dicen que los hombres ...").
+            if len(m) >= 12 and m in src and (e.get("order") or (0,))[0] < self._frame_no:
                 return True
         return False
+
+    def _is_name_only(self, name, msg):
+        """An emote-only message comes back as just a username (a badge read
+        as the name, the real name as the text: 'Vi: meliicy_'). Nothing to
+        translate."""
+        tok = msg.strip()
+        if " " in tok or len(tok) < 3:
+            return False
+        names = list(self.viewers.people) + ([name] if name else [])
+        return bool(difflib.get_close_matches(tok, names, n=1, cutoff=0.75)) or \
+            bool(re.fullmatch(r"@?[A-Za-z0-9_]{3,25}_", tok))
 
     def _completes(self, user, msg):
         """A message read while its last line was still scrolling into view
@@ -258,6 +273,8 @@ class AgenticPipeline:
         instead of being dropped as a repeat. -> the earlier entry or None."""
         m = _norm(msg)
         for e in reversed(self.session.lines[-15:]):
+            if not e.get("at_edge"):
+                continue                    # it had room below: it was complete
             src = _norm(e["source"])
             same_user = (user or "") == (e.get("user") or "") or not user or not e.get("user")
             if same_user and _extends(m, src):
@@ -276,17 +293,19 @@ class AgenticPipeline:
         # was already read means everything above it was read too. Stopping
         # there also keeps an old message from being re-read when its pixels
         # shift a little (hover highlight, see-through chat over video).
-        for g in reversed(lines.group_messages(img, bands, self._line_heights)):
+        for g in reversed(lines.group_messages(img, bands, self._line_heights, self._gaps)):
             if g["cut_bottom"]:
                 continue                    # still scrolling in: read it next frame
             keys = [lines.line_key(lines.crop_line(img, band)) for band in g["bands"]]
             if all(k in self.seen for k in keys):
                 break                       # already translated: stop looking up
-            if g["cut_top"] or g["reply"]:  # start scrolled away / a reply quote: never read
+            if g["cut_top"]:                # its start scrolled away: never read it
                 for k in keys:
                     self.seen.add(k)
                 continue
-            new.append((keys, lines.crop_group(img, g), lines.name_color(img, g)))
+            near_edge = img.height - g["bottom"] <= 2 * (g["bands"][-1][1] - g["bands"][-1][0])
+            new.append((keys, lines.crop_group(img, g), lines.name_color(img, g),
+                        near_edge and not new))   # only the lowest message can be cut short
         new.reverse()                       # back to chat order (top to bottom)
         if not new:
             return []
@@ -330,13 +349,13 @@ class AgenticPipeline:
 
         self._frame_no += 1
         for gi in range(len(new) - 1, -1, -1):      # bottom (newest) message first
-            keys, crop, color = new[gi]
+            keys, crop, color, at_edge = new[gi]
             found, conf, _sec = self.reader.read_messages(crop)
             for k in keys:
                 self.seen.add(k)
             for mi, (name, msg) in enumerate(found):
                 user = self.viewers.resolve(name) if name else None
-                if not msg.strip():
+                if not msg.strip() or self._is_name_only(name, msg):
                     continue
                 earlier = self._completes(user, msg)
                 if earlier is not None:
@@ -349,7 +368,7 @@ class AgenticPipeline:
                 if lang == "English" and bool(self.s.SKIP_ENGLISH):
                     continue
                 it = dict(user=user, msg=msg, lang=lang, sure=sure, conf=conf, crop=crop,
-                          order=(self._frame_no, gi, mi),
+                          order=(self._frame_no, gi, mi), at_edge=at_edge,
                           color=color if mi == 0 else None)
                 fut = self.pool.submit(work, it)
                 with lock:
@@ -379,7 +398,8 @@ class AgenticPipeline:
             return None
         e = self.session.add(user=it["user"], source=it["msg"], lang=it["lang"],
                              lang_sure=it["sure"], english=eng, reader_conf=it["conf"],
-                             mt_conf=mconf, how=how, order=it["order"])
+                             mt_conf=mconf, how=how, order=it["order"],
+                             at_edge=it.get("at_edge", False))
         self.crops[e["id"]] = it["crop"]
         while len(self.crops) > 200:
             self.crops.popitem(last=False)
