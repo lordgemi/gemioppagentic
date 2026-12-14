@@ -19,6 +19,7 @@ import re
 import ctypes
 from ctypes import wintypes
 import threading
+import time
 
 import languages
 import collections
@@ -250,41 +251,168 @@ SAY_LANGUAGES = ["English", "Korean", "Japanese", "Chinese", "Traditional Chines
                  "Arabic", "Hindi", "Malay", "Dutch"]
 
 
+# Agent trace: one row per step. Step names and colours.
+_TRACE_STEP = {"flag": ("Flagged", "#f0a040"), "tool": ("Tool", "#6aa8ff"),
+               "think": ("Thinking", "#a0a0b0"), "verify": ("Check", "#40c8c8"),
+               "fix": ("Fixed \u270e", "#58d070"), "keep": ("Kept \u2713", "#9aa0aa"),
+               "learn": ("Learned", "#c080ff"), "reject": ("Reverted", "#ff6060"),
+               "time": ("Timing", "#707080"), "error": ("Error", "#ff5050")}
+_TRACE_TOOL = {"get_chat": "Looks at earlier chat", "viewer_profile": "Checks the viewer's history",
+               "search_session": "Searches this session", "reread_line": "Reads the line again (zoomed)",
+               "retranslate": "Asks the translator again", "propose_glossary": "Proposes slang",
+               "investigate": "Hands it to the deep check"}
+
+
+def _trace_detail(kind, text):
+    """A trace step in plain words instead of raw tool calls. The raw text
+    stays available as the row's tooltip."""
+    import json as _json
+    if kind == "flag":
+        m = re.match(r".*?:\s(.*)\s\s->\s\s\"(.*)\"\s\s\[(.*)\]$", text, re.S)
+        if m:
+            return f"Why: {m.group(3)}\nShown: \u201c{m.group(2)}\u201d"
+    m = re.match(r'"(.*)" -> "(.*)"(?:\s+\((.*)\))?$', text, re.S)
+    if kind == "fix" and m:
+        return (f"Now: \u201c{m.group(2)}\u201d\nWas: \u201c{m.group(1)}\u201d"
+                + (f"\n{m.group(3)}" if m.group(3) else ""))
+    m = re.match(r'back_translate\("(.*)"\) -> "(.*)"$', text, re.S)
+    if m:
+        return f"Translates back: \u201c{m.group(1)}\u201d\n\u2192 \u201c{m.group(2)}\u201d"
+    m = re.match(r"(\w+)\((\{.*?\})\)(?:\s->\s(.*))?$", text, re.S)
+    if m:
+        name, raw, result = m.group(1), m.group(2), m.group(3)
+        try:
+            args = _json.loads(raw)
+        except ValueError:
+            args = {}
+        if name == "update_line":
+            out = f"Proposes: \u201c{args.get('english', '')}\u201d"
+            return out + (f"\nReason: {args['reason']}" if args.get("reason") else "")
+        if name == "keep_line":
+            return "Keeps the line" + (f": {args['reason']}" if args.get("reason") else "")
+        if name == "propose_glossary":
+            return f"Proposes slang: {args.get('term', '')} = {args.get('meaning', '')}"
+        if name == "retranslate":
+            out = f"Asks the translator again: \u201c{args.get('text', '')}\u201d"
+            out += f" (hint: {args['hint']})" if args.get("hint") else ""
+        elif name == "get_chat":
+            out = f"Looks at earlier chat ({args.get('count', 'a few')} lines)"
+        else:
+            what = ", ".join(f"{v}" for v in args.values())
+            out = _TRACE_TOOL.get(name, name) + (f": {what}" if what else "")
+        return out + (f"\n\u2192 {result}" if result else "")
+    return text
+
+
 class TraceWindow(QWidget):
-    """Live agent trace: what it noticed, which tool it chose, what came back,
-    what it decided. This is what makes the agent visible on stage."""
+    """Live agent trace as a table: time, chat message, step, what happened.
+    Every step about one chat message shares a background band. It only
+    follows new rows while you're at the bottom, so reading never jumps."""
+
+    MAX_ROWS = 400            # older steps are dropped (keeps it fast)
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("GemiOppagentic — agent trace")
-        self.resize(720, 420)
+        from PySide6.QtWidgets import QTableWidget, QHeaderView, QAbstractItemView
+        self.setWindowTitle("GemiOppagentic \u2014 agent trace")
+        self.resize(780, 440)
         self.setStyleSheet("background-color: #16161a; color: #e6e6ea;")
         lay = QVBoxLayout(self)
-        self.stats = QLabel("agent idle")
-        self.stats.setStyleSheet("color: #9aa0ff; font-size: 9pt; padding: 4px;")
-        lay.addWidget(self.stats)
-        self.log = QPlainTextEdit()
-        self.log.setReadOnly(True)
-        self.log.setMaximumBlockCount(800)
-        self.log.setStyleSheet("font-family: Consolas, 'Cascadia Mono', monospace; font-size: 9pt;"
-                               "background-color: #101014; border: none;")
-        lay.addWidget(self.log, 1)
-
+        chips = QHBoxLayout()
+        self._chips = {}
+        for key, label, col in (("flagged", "Flagged", "#f0a040"), ("fixed", "Fixed", "#58d070"),
+                                ("kept", "Kept", "#9aa0aa"), ("deep", "Deep", "#6aa8ff"),
+                                ("learned", "Learned", "#c080ff"), ("rejected", "Reverted", "#ff6060")):
+            chip = QLabel(f"{label}  <b>0</b>")
+            chip.setStyleSheet(f"border: 1px solid {col}; color: {col}; border-radius: 9px; "
+                               "padding: 2px 10px; font-size: 9pt;")
+            chips.addWidget(chip)
+            self._chips[key] = (chip, label)
+        chips.addStretch(1)
+        lay.addLayout(chips)
+        self.stats = _StatsSink(self)          # set_agent_stats() keeps working
+        t = self.table = QTableWidget(0, 4)
+        t.setHorizontalHeaderLabels(["Time", "Message", "Step", "Detail"])
+        t.verticalHeader().setVisible(False)
+        t.setShowGrid(False)
+        t.setWordWrap(True)
+        t.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        t.setSelectionMode(QAbstractItemView.NoSelection)
+        t.setFocusPolicy(Qt.NoFocus)
+        t.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
+        h = t.horizontalHeader()
+        h.setSectionResizeMode(0, QHeaderView.Fixed)
+        h.setSectionResizeMode(1, QHeaderView.Interactive)
+        h.setSectionResizeMode(2, QHeaderView.Fixed)
+        h.setSectionResizeMode(3, QHeaderView.Stretch)
+        h.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        t.setColumnWidth(0, 74)
+        t.setColumnWidth(1, 175)
+        t.setColumnWidth(2, 78)
+        t.setStyleSheet("QTableWidget { background-color: #101014; border: none; font-size: 9pt; }"
+                        "QTableWidget::item { padding: 2px 6px; }"
+                        "QHeaderView::section { background-color: #1c1c24; color: #9aa0ff; border: none;"
+                        " padding: 4px 6px; font-weight: bold; }")
+        lay.addWidget(t, 1)
         self._last_id = None
         self._band = False
+        self._bold = None
 
-    def add(self, line, row_id=None):
-        """Zebra by message: every step about the same chat line shares one
-        background, which flips when the trace moves on to another line."""
-        if row_id != self._last_id:
+    def set_counts(self, text):
+        """'flagged 4 | fixed 0 | kept 3 | deep 0 | learned 0, rejected 0' -> badges."""
+        for key, (chip, label) in self._chips.items():
+            m = re.search(rf"{key}\s+(\d+)", text)
+            if m:
+                chip.setText(f"{label}  <b>{m.group(1)}</b>")
+
+    def add(self, row_id, kind, text, user=None):
+        from PySide6.QtWidgets import QTableWidgetItem
+        from PySide6.QtGui import QFont
+        t = self.table
+        bar = t.verticalScrollBar()
+        follow = bar.value() >= bar.maximum() - 4          # only follow when at the bottom
+        if self._bold is None:
+            self._bold = QFont(t.font())
+            self._bold.setBold(True)
+        new_msg = row_id != self._last_id
+        if new_msg:
             self._band = not self._band
             self._last_id = row_id
-        self.log.appendPlainText(line)
-        from PySide6.QtGui import QTextBlockFormat, QColor, QTextCursor
-        cur = QTextCursor(self.log.document().lastBlock())
-        fmt = QTextBlockFormat()
-        fmt.setBackground(QColor("#232330" if self._band else "#101014"))
-        cur.setBlockFormat(fmt)
+        bg = QColor("#232330" if self._band else "#101014")
+        name, colour = _TRACE_STEP.get(kind, (kind, "#cccccc"))
+        r = t.rowCount()
+        t.insertRow(r)
+        cells = (time.strftime("%H:%M:%S"),
+                 (f"#{row_id}  {user}" if user else f"#{row_id}") if new_msg else "",
+                 name, _trace_detail(kind, text))
+        for c, val in enumerate(cells):
+            it = QTableWidgetItem(val)
+            it.setBackground(bg)
+            it.setToolTip(text)
+            it.setTextAlignment(Qt.AlignLeft | Qt.AlignTop)
+            if c == 0:
+                it.setForeground(QColor("#707080"))
+            elif c == 1:
+                it.setFont(self._bold)
+            elif c == 2:
+                it.setForeground(QColor(colour))
+                it.setFont(self._bold)
+            t.setItem(r, c, it)
+        t.resizeRowToContents(r)                # this row only: cheap
+        while t.rowCount() > self.MAX_ROWS:
+            t.removeRow(0)
+        if follow:
+            t.scrollToBottom()
+
+
+class _StatsSink:
+    """Stands in for the old stats label: .setText() updates the badges."""
+
+    def __init__(self, win):
+        self._win = win
+
+    def setText(self, text):
+        self._win.set_counts(text)
 
 
 class Overlay(QWidget):
@@ -1117,7 +1245,8 @@ class Overlay(QWidget):
     def _render_trace(self, row_id, kind, text):
         win = self._ensure_trace_window()
         if win is not None:
-            win.add(f"#{row_id:<4} {self._TRACE_ICON.get(kind, '-')} {kind:6s} {text}", row_id)
+            user = next((e.get("user") for e in self._rows if e.get("id") == row_id), None)
+            win.add(row_id, kind, text, user)
 
     def _render_agent_stats(self, text):
         win = self._ensure_trace_window()
