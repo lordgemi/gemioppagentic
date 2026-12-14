@@ -270,8 +270,21 @@ class TraceWindow(QWidget):
                                "background-color: #101014; border: none;")
         lay.addWidget(self.log, 1)
 
-    def add(self, line):
+        self._last_id = None
+        self._band = False
+
+    def add(self, line, row_id=None):
+        """Zebra by message: every step about the same chat line shares one
+        background, which flips when the trace moves on to another line."""
+        if row_id != self._last_id:
+            self._band = not self._band
+            self._last_id = row_id
         self.log.appendPlainText(line)
+        from PySide6.QtGui import QTextBlockFormat, QColor, QTextCursor
+        cur = QTextCursor(self.log.document().lastBlock())
+        fmt = QTextBlockFormat()
+        fmt.setBackground(QColor("#232330" if self._band else "#101014"))
+        cur.setBlockFormat(fmt)
 
 
 class Overlay(QWidget):
@@ -1071,7 +1084,7 @@ class Overlay(QWidget):
     def _render_trace(self, row_id, kind, text):
         win = self._ensure_trace_window()
         if win is not None:
-            win.add(f"#{row_id:<4} {self._TRACE_ICON.get(kind, '-')} {kind:6s} {text}")
+            win.add(f"#{row_id:<4} {self._TRACE_ICON.get(kind, '-')} {kind:6s} {text}", row_id)
 
     def _render_agent_stats(self, text):
         win = self._ensure_trace_window()
