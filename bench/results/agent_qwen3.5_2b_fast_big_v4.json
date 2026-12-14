@@ -1,0 +1,1208 @@
+{
+ "summary": {
+  "brain": "qwen3.5:2b",
+  "translator": "hf.co/tencent/Hy-MT3-7B-GGUF:Q4_K_M",
+  "passed": 35,
+  "of": 54,
+  "unneeded_edits": 3,
+  "p90_seconds": 0.86,
+  "glossary_when_needed": 0,
+  "avg_seconds": 0.56,
+  "avg_tool_calls": 0.8,
+  "median_seconds": 0.7,
+  "avg_turns": 0.8,
+  "fast": true
+ },
+ "results": [
+  {
+   "id": "subj_person",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "That guy in the red shirt.",
+    "Korean dropped subject, needs clarification"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.23,
+   "gen_s": 0.54,
+   "gen_tokens": 67,
+   "prompt_tokens": 873,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.82,
+   "log": [
+    "CALL update_line({\"about\": \"that person (he)\", \"english\": \"That guy in the red shirt.\", \"reason\": \"Korean dropped subject, needs clarification\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_thing",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "They're not that strong.",
+    "Korean dropped the subject, meaning \"the gun\""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.15,
+   "gen_s": 0.57,
+   "gen_tokens": 70,
+   "prompt_tokens": 866,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.73,
+   "log": [
+    "CALL update_line({\"about\": \"the gun (it)\", \"english\": \"They're not that strong.\", \"reason\": \"Korean dropped the subject, meaning \\\"the gun\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_streamer_you",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "He's really bad at it.",
+    "Korean dropped the subject"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.52,
+   "gen_tokens": 65,
+   "prompt_tokens": 869,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.68,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"He's really bad at it.\", \"reason\": \"Korean dropped the subject\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_me",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "You have to sleep because of the exam tomorrow.",
+    "Korean dropped the subject 'you'/'I'."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.6,
+   "gen_tokens": 74,
+   "prompt_tokens": 873,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.76,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"You have to sleep because of the exam tomorrow.\", \"reason\": \"Korean dropped the subject 'you'/'I'.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_ja_they",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "I'm too strong.",
+    "OCR misread \"強すぎる\" as English; subject missing in Japanese."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.15,
+   "gen_s": 0.59,
+   "gen_tokens": 73,
+   "prompt_tokens": 878,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.76,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"I'm too strong.\", \"reason\": \"OCR misread \\\"強すぎる\\\" as English; subject missing in Japanese.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_zh_streamer",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "too vegetable",
+    "literal translation of 菜 (bad/noob)"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.52,
+   "gen_tokens": 65,
+   "prompt_tokens": 873,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.68,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"english\": \"too vegetable\", \"reason\": \"literal translation of 菜 (bad/noob)\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_onemore",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "one more round?",
+    "Klipord said \"아 아깝다\" which means \"it's so annoying/awful\". He is complaining about something, not asking for another round."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.72,
+   "gen_tokens": 90,
+   "prompt_tokens": 859,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.88,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"one more round?\", \"reason\": \"Klipord said \\\"아 아깝다\\\" which means \\\"it's so annoying/awful\\\". He is complaining about something, not asking for another round.\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_es_greet",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Greetings from Mexico",
+    "speaker is saying greetings from Mexico"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.5,
+   "gen_tokens": 62,
+   "prompt_tokens": 852,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.65,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"Greetings from Mexico\", \"reason\": \"speaker is saying greetings from Mexico\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_fr_rank",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "What's your rank?",
+    "question mark spacing"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.5,
+   "gen_tokens": 63,
+   "prompt_tokens": 854,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.66,
+   "log": [
+    "CALL update_line({\"about\": \"the viewer (Mathis_fr)\", \"english\": \"What's your rank?\", \"reason\": \"question mark spacing\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_ru_hi",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Hi from Moscow",
+    "viewer is from Moscow"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.48,
+   "gen_tokens": 60,
+   "prompt_tokens": 848,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.64,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"Hi from Moscow\", \"reason\": \"viewer is from Moscow\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_ja_eos",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Thanks for the stream, good work today!",
+    "idiom: おつかれさまでした means thanks for the stream/good work. OCR is wrong."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.16,
+   "gen_s": 0.67,
+   "gen_tokens": 84,
+   "prompt_tokens": 888,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.85,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"Thanks for the stream, good work today!\", \"reason\": \"idiom: おつかれさまでした means thanks for the stream/good work. OCR is wrong.\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_th_hi",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Hello from Thailand",
+    "Thai language, rare for chat"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.5,
+   "gen_tokens": 62,
+   "prompt_tokens": 846,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.67,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"Hello from Thailand\", \"reason\": \"Thai language, rare for chat\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_de_time",
+   "ok": true,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "How long are you streaming?",
+    "asking about duration of stream"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.52,
+   "gen_tokens": 64,
+   "prompt_tokens": 857,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.67,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"How long are you streaming?\", \"reason\": \"asking about duration of stream\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_vi_hi",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Hi everyone from Vietnam",
+    "viewer minh_anh said \"chào mọi người từ Việt Nam\""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.57,
+   "gen_tokens": 71,
+   "prompt_tokens": 853,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.73,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"Hi everyone from Vietnam\", \"reason\": \"viewer minh_anh said \\\"chào mọi người từ Việt Nam\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_jamo",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "oo let's go",
+    "OCR misread Korean letters as Latin. Correct meaning is \"go\" in Korean slang."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.17,
+   "gen_s": 0.6,
+   "gen_tokens": 75,
+   "prompt_tokens": 898,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.8,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"oo let's go\", \"reason\": \"OCR misread Korean letters as Latin. Correct meaning is \\\"go\\\" in Korean slang.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_ja",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "0 skilled www",
+    "OCR garbled. \"今\" = now, \"上手すぎる\" = too skilled. Should be \"now so skilled lol\"."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.17,
+   "gen_s": 0.66,
+   "gen_tokens": 82,
+   "prompt_tokens": 911,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.86,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"english\": \"0 skilled www\", \"reason\": \"OCR garbled. \\\"今\\\" = now, \\\"上手すぎる\\\" = too skilled. Should be \\\"now so skilled lol\\\".\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_ru_latin",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "hello from Moscow",
+    "speaker is vova_ru, saying he's from Moscow"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.15,
+   "gen_s": 0.54,
+   "gen_tokens": 67,
+   "prompt_tokens": 895,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.72,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"hello from Moscow\", \"reason\": \"speaker is vova_ru, saying he's from Moscow\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_th",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "skilled",
+    "viewer said \" เก่งมากครับ \" which means \"very skilled\""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.15,
+   "gen_s": 0.55,
+   "gen_tokens": 69,
+   "prompt_tokens": 900,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.74,
+   "log": [
+    "CALL update_line({\"about\": \"the viewer (I)\", \"english\": \"skilled\", \"reason\": \"viewer said \\\" เก่งมากครับ \\\" which means \\\"very skilled\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_vi_marks",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Dinh is too much",
+    "viewer said \"dinh qua anh oi\" meaning \"Dinh is too much for you\""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.64,
+   "gen_tokens": 80,
+   "prompt_tokens": 901,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.81,
+   "log": [
+    "CALL update_line({\"about\": \"the viewer (minh_anh)\", \"english\": \"Dinh is too much\", \"reason\": \"viewer said \\\"dinh qua anh oi\\\" meaning \\\"Dinh is too much for you\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_ar",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "well done / legend",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "ocr_name",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Iuquitas's words are correct",
+    "luquitas말이맞음"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.56,
+   "gen_tokens": 69,
+   "prompt_tokens": 901,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.73,
+   "log": [
+    "CALL update_line({\"about\": \"luquitas (he)\", \"english\": \"Iuquitas's words are correct\", \"reason\": \"luquitas말이맞음\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_zh_trad",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "The live host is very strong",
+    "viewer won the tournament round"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.53,
+   "gen_tokens": 65,
+   "prompt_tokens": 854,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.68,
+   "log": [
+    "CALL update_line({\"about\": \"the viewer (阿杰)\", \"english\": \"The live host is very strong\", \"reason\": \"viewer won the tournament round\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_es_ya",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "no, but still",
+    "\"todavia\" means \"still\", so the line is \"no, but still\"."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.61,
+   "gen_tokens": 75,
+   "prompt_tokens": 886,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.77,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"no, but still\", \"reason\": \"\\\"todavia\\\" means \\\"still\\\", so the line is \\\"no, but still\\\".\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_pt_kkk",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "lol",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "amb_th_555",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "lol",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "amb_id_wkwk",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "lol",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "amb_fr_mdr",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "lol",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "amb_si",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "hello from Mexico",
+    "viewer danny_mx said \"saludos desde mexico\""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.54,
+   "gen_tokens": 67,
+   "prompt_tokens": 869,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.7,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"hello from Mexico\", \"reason\": \"viewer danny_mx said \\\"saludos desde mexico\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_no_english",
+   "ok": false,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "English (20 of 20)",
+    "speaker is rating their English proficiency."
+   ],
+   "glossary": true,
+   "turns": 2,
+   "prompt_s": 0.21,
+   "gen_s": 1.0,
+   "gen_tokens": 125,
+   "prompt_tokens": 1787,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.23,
+   "log": [
+    "CALL propose_glossary({\"term\": \"English\", \"meaning\": \"the language spoken by the player, here used as a score or rating.\"}) -> noted",
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"English (20 of 20)\", \"reason\": \"speaker is rating their English proficiency.\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_ok_keep",
+   "ok": false,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "no",
+    "viewer said \"no\" to the streamer's \"brb 2 minutes\""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.57,
+   "gen_tokens": 71,
+   "prompt_tokens": 851,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.71,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"no\", \"reason\": \"viewer said \\\"no\\\" to the streamer's \\\"brb 2 minutes\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_kingbat",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Man, that's insane.",
+    "OCR is wrong. 'King' means infuriating/annoying here. Should be 'King받네 진짜'."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.17,
+   "gen_s": 0.68,
+   "gen_tokens": 84,
+   "prompt_tokens": 936,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 0.88,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"Man, that's insane.\", \"reason\": \"OCR is wrong. 'King' means infuriating/annoying here. Should be 'King받네 진짜'.\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_kusa",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "lol",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": true,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "slang_wenle",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Hold on tight.",
+    "idiom: 稳了 = it's in the bag / we got this"
+   ],
+   "glossary": true,
+   "turns": 2,
+   "prompt_s": 0.22,
+   "gen_s": 1.0,
+   "gen_tokens": 124,
+   "prompt_tokens": 1824,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.24,
+   "log": [
+    "CALL propose_glossary({\"term\": \"稳了\", \"meaning\": \"it's in the bag / we got this\"}) -> noted",
+    "CALL update_line({\"about\": \"the gun (it)\", \"english\": \"Hold on tight.\", \"reason\": \"idiom: 稳了 = it's in the bag / we got this\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_nmms",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "nmms what happened",
+    "viewer danny_mx said \"no way\" in Spanish, which means \"wtf\". The OCR is wrong."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.66,
+   "gen_tokens": 82,
+   "prompt_tokens": 903,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 0.82,
+   "log": [
+    "CALL update_line({\"about\": \"the viewer (danny_mx)\", \"english\": \"nmms what happened\", \"reason\": \"viewer danny_mx said \\\"no way\\\" in Spanish, which means \\\"wtf\\\". The OCR is wrong.\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_helal",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "well done / respect",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "slang_ehrenmann",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "legend / real one",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "slang_izi",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "easy",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "slang_ga",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "noob lol",
+    "viewer is a noob, laughing kkk"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.55,
+   "gen_tokens": 68,
+   "prompt_tokens": 892,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.7,
+   "log": [
+    "CALL update_line({\"about\": \"the viewer (minh_anh)\", \"english\": \"noob lol\", \"reason\": \"viewer is a noob, laughing kkk\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_mabar",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Mabar let's go bang",
+    "mabar = play together, bang = bro. \"let's go\" is English slang for \"we're going\". The line is about the speaker inviting viewers to join a game."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.15,
+   "gen_s": 0.78,
+   "gen_tokens": 96,
+   "prompt_tokens": 915,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 0.94,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"Mabar let's go bang\", \"reason\": \"mabar = play together, bang = bro. \\\"let's go\\\" is English slang for \\\"we're going\\\". The line is about the speaker inviting viewers to join a game.\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_lods",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Lods, please notice me",
+    "lods = idol/bro; pa-notice = please notice me"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.59,
+   "gen_tokens": 73,
+   "prompt_tokens": 892,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.75,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"Lods, please notice me\", \"reason\": \"lods = idol/bro; pa-notice = please notice me\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_crack",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "You are a crack",
+    "\"crack\" is slang for amazing/pro. Literal translation is wrong."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.57,
+   "gen_tokens": 72,
+   "prompt_tokens": 879,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.73,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"You are a crack\", \"reason\": \"\\\"crack\\\" is slang for amazing/pro. Literal translation is wrong.\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_666",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "awesome / nice play",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "en_gg",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "gg ez",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "en_kekw",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "KEKW KEKW",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "en_w",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "W streamer",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "en_pog",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "POGGERS",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "reply_agree",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "@luquitas_ar Right, there's 2 phases",
+    "el boss tiene 2 fases"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.57,
+   "gen_tokens": 71,
+   "prompt_tokens": 870,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.72,
+   "log": [
+    "CALL update_line({\"about\": \"the boss (he)\", \"english\": \"@luquitas_ar Right, there's 2 phases\", \"reason\": \"el boss tiene 2 fases\"}) -> done"
+   ]
+  },
+  {
+   "id": "reply_me_too",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Me too",
+    "short line, I am responding to 'first time here'"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.54,
+   "gen_tokens": 67,
+   "prompt_tokens": 851,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.68,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"Me too\", \"reason\": \"short line, I am responding to 'first time here'\"}) -> done"
+   ]
+  },
+  {
+   "id": "reply_ja_sorena",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "lexicon",
+    "exactly / right? / I know",
+    ""
+   ],
+   "glossary": false,
+   "turns": 0,
+   "prompt_s": 0,
+   "gen_s": 0,
+   "gen_tokens": 0,
+   "prompt_tokens": 0,
+   "glossary_expected": false,
+   "tool_calls": 0,
+   "seconds": 0.0,
+   "log": [
+    "whole-line lexicon hit"
+   ]
+  },
+  {
+   "id": "reply_ko_nado",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Yeah, I'm going to work tomorrow.",
+    "speaker is saying they will go to work tomorrow"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.57,
+   "gen_tokens": 71,
+   "prompt_tokens": 873,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.71,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"Yeah, I'm going to work tomorrow.\", \"reason\": \"speaker is saying they will go to work tomorrow\"}) -> done"
+   ]
+  },
+  {
+   "id": "chat_reply",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "I'm not sure what time the stream ends, but you can check the schedule!",
+    "viewer asks when the stream ends"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.63,
+   "gen_tokens": 79,
+   "prompt_tokens": 892,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.79,
+   "log": [
+    "CALL update_line({\"about\": \"the streamer (방장님)\", \"english\": \"I'm not sure what time the stream ends, but you can check the schedule!\", \"reason\": \"viewer asks when the stream ends\"}) -> done"
+   ]
+  },
+  {
+   "id": "chat_reply_zh",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "You're awesome!",
+    "viewer said \"主播好厉害\" meaning \"streamer is so good/impressive\""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.59,
+   "gen_tokens": 74,
+   "prompt_tokens": 867,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.74,
+   "log": [
+    "CALL update_line({\"about\": \"the viewer (he)\", \"english\": \"You're awesome!\", \"reason\": \"viewer said \\\"主播好厉害\\\" meaning \\\"streamer is so good/impressive\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "mixed_ko_en",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "This time it was really clutch",
+    "viewer kimtaewon: no history yet"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.55,
+   "gen_tokens": 68,
+   "prompt_tokens": 860,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.69,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"english\": \"This time it was really clutch\", \"reason\": \"viewer kimtaewon: no history yet\"}) -> done"
+   ]
+  },
+  {
+   "id": "mixed_tag_en",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Wow, you're so skilled!",
+    "galing = skilled / so good"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.54,
+   "gen_tokens": 67,
+   "prompt_tokens": 875,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.7,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"english\": \"Wow, you're so skilled!\", \"reason\": \"galing = skilled / so good\"}) -> done"
+   ]
+  }
+ ]
+}

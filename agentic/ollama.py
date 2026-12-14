@@ -1,0 +1,107 @@
+"""Minimal Ollama /api/chat client used by the reader and the agent."""
+import base64
+import io
+import json
+import math
+import re
+import threading
+import time
+import urllib.request
+
+URL = "http://127.0.0.1:11434"
+
+# The live path (reading + translating new lines) has priority on the GPU.
+# While it works, FAST_PATH_IDLE is cleared and background calls (agent,
+# learner) wait for it to be set again (at most `max_wait`), so a fix never slows new lines.
+FAST_PATH_IDLE = threading.Event()
+FAST_PATH_IDLE.set()
+
+
+def png_b64(img):
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+class Preempted(Exception):
+    """A background call was cut off because new chat lines needed the GPU."""
+
+
+def chat(model, messages, tools=None, num_predict=160, logprobs=False,
+         keep_alive="30m", timeout=60, url=URL, background=False, max_wait=3.0,
+         max_restarts=4):
+    """One /api/chat call, thinking off, temperature 0. Returns (message, info)
+    where info has seconds, prompt/gen token counts and min token prob.
+
+    background=True (agent, learner): waits while the live path is busy, and
+    if new lines arrive DURING the call it is cut off (Ollama stops generating
+    when the connection closes) and restarted once the lines are shown. New
+    chat therefore never waits for the agent."""
+    body = {"model": model, "messages": messages, "stream": bool(background), "think": False,
+            "keep_alive": keep_alive,
+            "options": {"temperature": 0, "num_predict": num_predict}}
+    if tools:
+        body["tools"] = tools
+    if logprobs:
+        body["logprobs"] = True
+    data = json.dumps(body).encode()
+    t0 = time.perf_counter()
+    for _attempt in range(max_restarts + 1):
+        if background:
+            FAST_PATH_IDLE.wait(max_wait)
+        req = urllib.request.Request(url + "/api/chat", data, {"Content-Type": "application/json"})
+        try:
+            d = _stream(req, timeout) if background else json.loads(
+                urllib.request.urlopen(req, timeout=timeout).read())
+            break
+        except Preempted:
+            continue
+    else:
+        raise Preempted("kept being pre-empted by new chat")
+    lps = [t["logprob"] for t in (d.get("logprobs") or []) if t.get("token", "").strip()]
+    info = {"seconds": time.perf_counter() - t0,
+            "prompt_tokens": d.get("prompt_eval_count", 0),
+            "gen_tokens": d.get("eval_count", 0),
+            "min_prob": math.exp(min(lps)) if lps else None}
+    msg = d.get("message") or {}
+    if msg.get("content"):
+        msg["content"] = re.sub(r"<think>.*?</think>", "", msg["content"], flags=re.S).strip()
+    return msg, info
+
+
+def _stream(req, timeout):
+    """Read a streamed reply, merging chunks; give up (Preempted) the moment
+    the live path needs the GPU."""
+    content, calls, lps, last = [], [], [], {}
+    r = urllib.request.urlopen(req, timeout=timeout)
+    try:
+        for raw in r:
+            if not FAST_PATH_IDLE.is_set():
+                raise Preempted()
+            if not raw.strip():
+                continue
+            ch = json.loads(raw)
+            m = ch.get("message") or {}
+            if m.get("content"):
+                content.append(m["content"])
+            calls += m.get("tool_calls") or []
+            lps += ch.get("logprobs") or []
+            last = ch
+    finally:
+        r.close()
+    out = dict(last)
+    out["message"] = {"role": "assistant", "content": "".join(content)}
+    if calls:
+        out["message"]["tool_calls"] = calls
+    out["logprobs"] = lps
+    return out
+
+
+def tool_args(call):
+    args = call.get("function", {}).get("arguments") or {}
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except ValueError:
+            args = {}
+    return args

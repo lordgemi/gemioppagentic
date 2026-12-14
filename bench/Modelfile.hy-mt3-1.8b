@@ -1,0 +1,4 @@
+FROM hf.co/tencent/Hy-MT3-1.8B-GGUF:Q8_0
+TEMPLATE """<｜hy_begin▁of▁sentence｜>{{ if .System }}{{ .System }}<｜hy_place▁holder▁no▁3｜>{{ end }}<｜hy_User｜>{{ .Prompt }}<｜hy_Assistant｜>"""
+PARAMETER stop "<｜hy_place▁holder▁no▁2｜>"
+PARAMETER stop "<｜hy_place▁holder▁no▁8｜>"

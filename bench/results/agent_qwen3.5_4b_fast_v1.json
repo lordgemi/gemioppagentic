@@ -1,0 +1,226 @@
+{
+ "summary": {
+  "brain": "qwen3.5:4b",
+  "translator": "hy-mt2-fixed:7b",
+  "passed": 5,
+  "of": 10,
+  "glossary_when_needed": 0,
+  "avg_seconds": 0.9,
+  "avg_tool_calls": 1.0,
+  "median_seconds": 0.92,
+  "avg_turns": 1.0,
+  "fast": true
+ },
+ "results": [
+  {
+   "id": "subject_person",
+   "ok": false,
+   "final": [
+    "update",
+    "That person isn't very strong.",
+    "Korean subject is 'that person'"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.4,
+   "gen_s": 0.56,
+   "gen_tokens": 52,
+   "prompt_tokens": 741,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.0,
+   "log": [
+    "CALL update_line({\"english\": \"That person isn't very strong.\", \"reason\": \"Korean subject is 'that person'\"}) -> done"
+   ]
+  },
+  {
+   "id": "subject_thing",
+   "ok": true,
+   "final": [
+    "update",
+    "I'm not that strong with it.",
+    "Korean dropped subject, needs 'I' for context."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.62,
+   "gen_tokens": 57,
+   "prompt_tokens": 734,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.92,
+   "log": [
+    "CALL update_line({\"english\": \"I'm not that strong with it.\", \"reason\": \"Korean dropped subject, needs 'I' for context.\"}) -> done"
+   ]
+  },
+  {
+   "id": "already_right",
+   "ok": true,
+   "final": [
+    "update",
+    "One more round?",
+    "Context matches, confidence high."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.51,
+   "gen_tokens": 47,
+   "prompt_tokens": 726,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.81,
+   "log": [
+    "CALL update_line({\"english\": \"One more round?\", \"reason\": \"Context matches, confidence high.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_jamo",
+   "ok": false,
+   "final": [
+    "update",
+    "oo let's go",
+    "Korean '그래 가자' means 'let's go'."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.46,
+   "gen_s": 0.59,
+   "gen_tokens": 54,
+   "prompt_tokens": 764,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.08,
+   "log": [
+    "CALL update_line({\"english\": \"oo let's go\", \"reason\": \"Korean '그래 가자' means 'let's go'.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_japanese",
+   "ok": true,
+   "final": [
+    "update",
+    "So skilled today www",
+    "Corrected garbled Japanese to proper English"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.45,
+   "gen_s": 0.53,
+   "gen_tokens": 49,
+   "prompt_tokens": 782,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.0,
+   "log": [
+    "CALL update_line({\"english\": \"So skilled today www\", \"reason\": \"Corrected garbled Japanese to proper English\"}) -> done"
+   ]
+  },
+  {
+   "id": "spanish_ya",
+   "ok": false,
+   "final": [
+    "update",
+    "not yet",
+    "Spanish 'no todavía' means not yet"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.51,
+   "gen_tokens": 47,
+   "prompt_tokens": 755,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.82,
+   "log": [
+    "CALL update_line({\"english\": \"not yet\", \"reason\": \"Spanish 'no todavía' means not yet\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_kingbat",
+   "ok": false,
+   "final": [
+    "update",
+    "Damn, that's brutal.",
+    "'킹받네' is slang for 'brutal' or 'bad', not 'insane'."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.38,
+   "gen_s": 0.7,
+   "gen_tokens": 65,
+   "prompt_tokens": 805,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 1.11,
+   "log": [
+    "CALL update_line({\"english\": \"Damn, that's brutal.\", \"reason\": \"'킹받네' is slang for 'brutal' or 'bad', not 'insane'.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ja_kusa",
+   "ok": false,
+   "final": [
+    "update",
+    "Grass.",
+    "Japanese slang for laughing at something silly."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 0.52,
+   "gen_tokens": 48,
+   "prompt_tokens": 724,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.81,
+   "log": [
+    "CALL update_line({\"english\": \"Grass.\", \"reason\": \"Japanese slang for laughing at something silly.\"}) -> done"
+   ]
+  },
+  {
+   "id": "zh_wenle",
+   "ok": true,
+   "final": [
+    "update",
+    "This one's locked in.",
+    "idiom for 'this is going well'"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 0.56,
+   "gen_tokens": 52,
+   "prompt_tokens": 721,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.86,
+   "log": [
+    "CALL update_line({\"english\": \"This one's locked in.\", \"reason\": \"idiom for 'this is going well'\"}) -> done"
+   ]
+  },
+  {
+   "id": "english_gg",
+   "ok": true,
+   "final": [
+    "keep",
+    "gg ez",
+    "Standard gaming slang, confirmed by context."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 0.37,
+   "gen_tokens": 34,
+   "prompt_tokens": 708,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.63,
+   "log": [
+    "CALL keep_line({\"reason\": \"Standard gaming slang, confirmed by context.\"}) -> done"
+   ]
+  }
+ ]
+}

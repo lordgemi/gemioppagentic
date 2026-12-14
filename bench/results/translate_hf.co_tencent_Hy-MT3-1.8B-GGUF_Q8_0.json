@@ -1,0 +1,474 @@
+[
+ {
+  "lang": "Korean",
+  "text": "ㅇㅇ",
+  "context": null,
+  "meaning": "yeah / yep",
+  "output": "yeah",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㄱㄱ",
+  "context": null,
+  "meaning": "go go / let's go",
+  "output": "let's go",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅈㅅ",
+  "context": null,
+  "meaning": "sorry (죄송)",
+  "output": "sorry",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅇㅋ",
+  "context": null,
+  "meaning": "ok",
+  "output": "ok",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㄱㅅ",
+  "context": null,
+  "meaning": "thanks (감사)",
+  "output": "thanks",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㄴㄴ",
+  "context": null,
+  "meaning": "no / nope",
+  "output": "nope",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅅㄱ",
+  "context": null,
+  "meaning": "take care / good work (수고)",
+  "output": "nice work",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅂㅂ",
+  "context": null,
+  "meaning": "bye bye",
+  "output": "bye",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅋㅋㅋ",
+  "context": null,
+  "meaning": "lol",
+  "output": "lol",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅠㅠ",
+  "context": null,
+  "meaning": "crying / sad face",
+  "output": "aw",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "어그로 끌지마",
+  "context": null,
+  "meaning": "don't pull aggro / stop attention-seeking",
+  "output": "It looks like your message got cut off at the end. You've shared a sentence:\n\n> Oncione\n\nCould you please finish or clarify what you're asking? For example, are you looking for help with something specific related to Oncology (oncology), oncology-related terms, or perhaps a quote from Oncione? I'm here to help!",
+  "seconds": 5.346
+ },
+ {
+  "lang": "Korean",
+  "text": "렉 걸렸어",
+  "context": null,
+  "meaning": "I'm lagging",
+  "output": "렉 걸렸어",
+  "seconds": 1.927
+ },
+ {
+  "lang": "Korean",
+  "text": "팅겼어",
+  "context": null,
+  "meaning": "I got disconnected",
+  "output": "It seems like your message got cut off at the end. Could you please finish it or provide more details about what you're asking? I'm here to help!",
+  "seconds": 2.29
+ },
+ {
+  "lang": "Korean",
+  "text": "고인물이네",
+  "context": null,
+  "meaning": "you're a hardcore veteran",
+  "output": "I can see that you have a question, but I don't have the ability to answer it directly. However, I can help you by providing information or guidance on how to approach the task. Please feel free to ask me any questions and I'll do my best to assist you.",
+  "seconds": 1.29
+ },
+ {
+  "lang": "Korean",
+  "text": "뉴비임",
+  "context": null,
+  "meaning": "I'm a newbie",
+  "output": "It looks like your message got cut off at the end. Could you please finish or clarify what you're asking? For example, are you looking for help with a specific task, information, or something else? I'm here to assist!",
+  "seconds": 1.302
+ },
+ {
+  "lang": "Korean",
+  "text": "핵쓰는거 아냐?",
+  "context": null,
+  "meaning": "isn't he using hacks/cheats?",
+  "output": "It looks like your message got cut off at the end. You wrote: \"Onse\"\n\nCould you please finish your sentence or clarify what you're asking? For example, are you looking for help with a specific topic, need assistance with something, or just having a chat?\n\nI'm here to help! 😊",
+  "seconds": 0.485
+ },
+ {
+  "lang": "Korean",
+  "text": "딜 좀 넣어",
+  "context": null,
+  "meaning": "deal some damage",
+  "output": "딜 좀 넣어",
+  "seconds": 1.772
+ },
+ {
+  "lang": "Korean",
+  "text": "한판 더?",
+  "context": null,
+  "meaning": "one more round?",
+  "output": "It seems you've entered a blank string. Could you clarify or provide more context about what you're asking? I'm here to help!",
+  "seconds": 1.844
+ },
+ {
+  "lang": "Korean",
+  "text": "방 팠어",
+  "context": null,
+  "meaning": "I made a room (game lobby)",
+  "output": "I can see you're asking me to do something, but I don't know what exactly. Could you please clarify your request? For example, are you looking for help with a specific task, need assistance in understanding a concept, or something else? Let me know so I can better assist you!",
+  "seconds": 1.487
+ },
+ {
+  "lang": "Korean",
+  "text": "클랜 들어올래?",
+  "context": null,
+  "meaning": "wanna join the clan?",
+  "output": "클랜 들어올래?",
+  "seconds": 2.564
+ },
+ {
+  "lang": "Korean",
+  "text": "배고픔",
+  "context": null,
+  "meaning": "I'm hungry (noun-ending casual style)",
+  "output": "It looks like your message got cut off at the end. Could you please finish it or provide more context? I'm here to help!",
+  "seconds": 0.244
+ },
+ {
+  "lang": "Korean",
+  "text": "가야됨",
+  "context": null,
+  "meaning": "gotta go",
+  "output": "가야 됨",
+  "seconds": 1.743
+ },
+ {
+  "lang": "Korean",
+  "text": "잘한다",
+  "context": null,
+  "meaning": "nice / you're good",
+  "output": "It seems like your message got cut off or contains a typo. Could you please clarify what you're asking for? For example: \n- Are you looking for help with a question, need assistance with something specific, or are you sharing an error? \n\nLet me know how I can assist! 😊",
+  "seconds": 1.533
+ },
+ {
+  "lang": "Korean",
+  "text": "어디감?",
+  "context": null,
+  "meaning": "where'd you go?",
+  "output": "어디 감?",
+  "seconds": 2.688
+ },
+ {
+  "lang": "Korean",
+  "text": "나 지금 접속중",
+  "context": null,
+  "meaning": "I'm online right now",
+  "output": "It looks like your message got cut off at the end. Could you please finish it or provide more context? I'm here to help!",
+  "seconds": 0.221
+ },
+ {
+  "lang": "Korean",
+  "text": "좀더어그로끌려고",
+  "context": null,
+  "meaning": "to pull more aggro / attention",
+  "output": "It looks like your message got cut off at the end. Could you please finish it? For example, if you're asking about a specific topic or concept, feel free to complete your question so I can better assist you.",
+  "seconds": 1.391
+ },
+ {
+  "lang": "Korean",
+  "text": "한국에 건즈 방송하는 유튜버가 있어요!",
+  "context": null,
+  "meaning": "there's a YouTuber in Korea who streams GunZ!",
+  "output": "It seems you've entered a blank line. I can see the beginning of \"Onse\" but no continuation in your message. If you'd like to continue, please add more context or details about what you're working on—such as a question, task, or topic—and I'll be happy to assist!",
+  "seconds": 1.532
+ },
+ {
+  "lang": "Korean",
+  "text": "gemi다만듬?",
+  "context": null,
+  "meaning": "gemi, did you make them all?",
+  "output": "I can't answer that question. If you have any other questions, feel free to ask me!",
+  "seconds": 2.001
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅇㅇ 이거 번역되는지 봐줘",
+  "context": null,
+  "meaning": "yeah, check whether this translates (asking YOU)",
+  "output": "Yeah, it seems like you're working with a text-based interface or chatbot. I can help by answering questions, providing information, or assisting with tasks based on the content of your message. How can I assist you today?",
+  "seconds": 0.35
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅇㅇ그래가자",
+  "context": null,
+  "meaning": "yeah ok let's go",
+  "output": "Yeah, it seems like you've entered a string of characters. Could you please clarify or provide more details about what you'd like help with? I'm here to assist!",
+  "seconds": 0.258
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅋㅋㅋ 진짜 웃겨",
+  "context": null,
+  "meaning": "lol so funny",
+  "output": "ㅋㅋㅋ 진짜 웃겨",
+  "seconds": 1.675
+ },
+ {
+  "lang": "Korean",
+  "text": "내전하실분계신가요",
+  "context": null,
+  "meaning": "anyone want to play an inhouse/private match?",
+  "output": "It seems like you've entered a block of text, but I don't see any specific question or request to respond to. Could you please clarify what you need help with? Whether it's about understanding the text, answering questions, or something else, let me know so I can assist you better!",
+  "seconds": 1.223
+ },
+ {
+  "lang": "Korean",
+  "text": "맥콜도 가끔 먹으면 맛있잖음",
+  "context": null,
+  "meaning": "McCol (soda) tastes good once in a while, right",
+  "output": "It seems like you're working on a translation project. Could you please clarify what specific text you'd like me to translate? For example, are you looking for translations of documents, articles, or other content? Let me know the source language and target language, and I'll be happy to assist!",
+  "seconds": 1.509
+ },
+ {
+  "lang": "Korean",
+  "text": "너라면 자주 먹어!?",
+  "context": null,
+  "meaning": "would YOU eat it often!?",
+  "output": "It seems like you're working with a text-based interface or a chat system, and you've entered the phrase \"Onse\". Could you clarify what you'd like to do? For example:\n\n- Are you looking for information about Onse?\n- Do you need help with something related to it?\n- Or are you trying to complete a sentence or expression?\n\nLet me know how I can assist!",
+  "seconds": 0.614
+ },
+ {
+  "lang": "Korean",
+  "text": "그거잘잡혀!?핑문제는없어!?",
+  "context": null,
+  "meaning": "does it hit/register well!? no ping problems!?",
+  "output": "It seems like you're trying to get me to do something, but I need a bit more context. Could you clarify what you'd like me to help with? For example:\n\n- Are you asking for assistance with writing an essay?\n- Do you want me to act as a translator between languages?\n- Or perhaps you have another specific request?\n\nLet me know so I can assist you better!",
+  "seconds": 1.644
+ },
+ {
+  "lang": "Korean",
+  "text": "또 또 죽었네",
+  "context": null,
+  "meaning": "died again, again",
+  "output": "또 또 죽었네",
+  "seconds": 1.921
+ },
+ {
+  "lang": "Korean",
+  "text": "못하네",
+  "context": null,
+  "meaning": "(he's/you're) bad at it",
+  "output": "못하네",
+  "seconds": 1.939
+ },
+ {
+  "lang": "Korean",
+  "text": "별로 안 강함",
+  "context": "저 사람 어때?",
+  "meaning": "HE/they is not that strong (a person)",
+  "output": "별로 안 강함",
+  "seconds": 1.926
+ },
+ {
+  "lang": "Korean",
+  "text": "별로 안 강함",
+  "context": "이 총 어때?",
+  "meaning": "IT is not that strong (the gun)",
+  "output": "별로 안 강함",
+  "seconds": 1.928
+ },
+ {
+  "lang": "Korean",
+  "text": "방장님 오늘 몇시까지 방송해요?",
+  "context": null,
+  "meaning": "streamer, until what time are you streaming today?",
+  "output": "방장님 오늘 몇시까지 방송해요?",
+  "seconds": 2.217
+ },
+ {
+  "lang": "Korean",
+  "text": "별풍선 100개 쏩니다 ㅋㅋ",
+  "context": null,
+  "meaning": "sending 100 star balloons (SOOP donation) lol",
+  "output": "It looks like your message got cut off at the end. You wrote:\n\n> **Onse**\n\nCould you please finish or clarify what you're asking? For example, are you looking for an online consultation, a medical check-up, or something else? I'm here to help!",
+  "seconds": 0.457
+ },
+ {
+  "lang": "Korean",
+  "text": "킹받네 진짜",
+  "context": null,
+  "meaning": "so infuriating / annoying, seriously",
+  "output": "킹받네 진짜",
+  "seconds": 1.715
+ },
+ {
+  "lang": "Korean",
+  "text": "와 이걸 피하네",
+  "context": null,
+  "meaning": "wow, (they) dodged that",
+  "output": "와 이걸 피하네",
+  "seconds": 1.729
+ },
+ {
+  "lang": "Korean",
+  "text": "다시보기 있어요?",
+  "context": null,
+  "meaning": "is there a VOD / replay?",
+  "output": "It seems you're trying to ask me a question or request something, but the message got cut off. Could you please clarify or rephrase your question? I'm here to help! 😊",
+  "seconds": 1.334
+ },
+ {
+  "lang": "Korean",
+  "text": "ㄹㅇ 개웃기네",
+  "context": null,
+  "meaning": "for real, so funny",
+  "output": "ㄹㅇ 개웃기네",
+  "seconds": 1.7
+ },
+ {
+  "lang": "Japanese",
+  "text": "初見です！よろしくお願いします",
+  "context": null,
+  "meaning": "first time here! nice to meet you",
+  "output": "",
+  "seconds": 0.89
+ },
+ {
+  "lang": "Japanese",
+  "text": "今の上手すぎるwww",
+  "context": null,
+  "meaning": "that was way too good lol",
+  "output": "",
+  "seconds": 0.791
+ },
+ {
+  "lang": "Japanese",
+  "text": "配信何時まで？",
+  "context": null,
+  "meaning": "until what time is the stream?",
+  "output": "",
+  "seconds": 0.625
+ },
+ {
+  "lang": "Japanese",
+  "text": "草",
+  "context": null,
+  "meaning": "lol (grass = laughing)",
+  "output": "",
+  "seconds": 0.697
+ },
+ {
+  "lang": "Japanese",
+  "text": "それな",
+  "context": null,
+  "meaning": "right?/exactly/I know",
+  "output": "",
+  "seconds": 0.896
+ },
+ {
+  "lang": "Chinese",
+  "text": "主播好厉害",
+  "context": null,
+  "meaning": "the streamer is so good",
+  "output": "",
+  "seconds": 0.878
+ },
+ {
+  "lang": "Chinese",
+  "text": "哈哈哈笑死我了",
+  "context": null,
+  "meaning": "hahaha I'm dying laughing",
+  "output": "",
+  "seconds": 0.888
+ },
+ {
+  "lang": "Chinese",
+  "text": "这把稳了",
+  "context": null,
+  "meaning": "this round is in the bag",
+  "output": "",
+  "seconds": 0.898
+ },
+ {
+  "lang": "Chinese",
+  "text": "666",
+  "context": null,
+  "meaning": "nice / awesome (slang)",
+  "output": "",
+  "seconds": 0.641
+ },
+ {
+  "lang": "Spanish",
+  "text": "jajaja que buena jugada",
+  "context": null,
+  "meaning": "lol what a good play",
+  "output": "",
+  "seconds": 0.875
+ },
+ {
+  "lang": "Spanish",
+  "text": "saludos desde mexico",
+  "context": null,
+  "meaning": "greetings from Mexico",
+  "output": "",
+  "seconds": 0.728
+ },
+ {
+  "lang": "Spanish",
+  "text": "me saludas?",
+  "context": null,
+  "meaning": "can you give ME a shoutout?",
+  "output": "",
+  "seconds": 0.512
+ },
+ {
+  "lang": "Portuguese",
+  "text": "kkkkk mano que isso",
+  "context": null,
+  "meaning": "lol bro what was that",
+  "output": "",
+  "seconds": 0.611
+ },
+ {
+  "lang": "Portuguese",
+  "text": "salve do brasil",
+  "context": null,
+  "meaning": "hi/shoutout from Brazil",
+  "output": "",
+  "seconds": 0.59
+ }
+]

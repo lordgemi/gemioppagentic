@@ -1,0 +1,1798 @@
+{
+ "summary": {
+  "reader": "paddle",
+  "accuracy": 0.9159,
+  "missed": 11,
+  "extra": 11,
+  "lines": 192,
+  "sec_per_image": 0.13,
+  "by_lang": {
+   "Chinese": 0.615,
+   "English": 0.962,
+   "Japanese": 0.512,
+   "Korean": 0.972,
+   "Portuguese": 0.963,
+   "Spanish": 1.0
+  }
+ },
+ "rows": [
+  {
+   "lang": "English",
+   "truth": "luquitas_ar: what rank are you?",
+   "edits": 0,
+   "chars": 26,
+   "missed": false,
+   "read": "luquitas_arwhatrankareyou?"
+  },
+  {
+   "lang": "Spanish",
+   "truth": "민트초코: saludos desde mexico",
+   "edits": 0,
+   "chars": 22,
+   "missed": false,
+   "read": "민트초코saludosdesdemexico"
+  },
+  {
+   "lang": "Spanish",
+   "truth": "고양이짱: me saludas?",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "고양이짱mesaludas?"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "새벽감성: 主播好厉害",
+   "edits": 5,
+   "chars": 9,
+   "missed": true,
+   "read": null
+  },
+  {
+   "lang": "Korean",
+   "truth": "coconut: 방 팠어",
+   "edits": 0,
+   "chars": 10,
+   "missed": false,
+   "read": "coconut방팠어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Zorvax: 또 또 죽었네",
+   "edits": 0,
+   "chars": 11,
+   "missed": false,
+   "read": "Zorvax또또죽었네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "민트초코: 맥콜도 가끔 먹으면 맛있잖음",
+   "edits": 0,
+   "chars": 16,
+   "missed": false,
+   "read": "민트초코맥콜도가끔먹으면맛있잖음"
+  },
+  {
+   "lang": "Korean",
+   "truth": "밤샘장인: 고인물이네",
+   "edits": 0,
+   "chars": 9,
+   "missed": false,
+   "read": "밤샘장인고인물이네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "고양이짱: 배고픔",
+   "edits": 0,
+   "chars": 7,
+   "missed": false,
+   "read": "고양이짱배고픔"
+  },
+  {
+   "lang": "Korean",
+   "truth": "xX_Sora_Xx: gemi다만듬?",
+   "edits": 0,
+   "chars": 18,
+   "missed": false,
+   "read": "xX_Sora_Xxgemi다만듬?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "밤샘장인: 별로 안 강함",
+   "edits": 0,
+   "chars": 9,
+   "missed": false,
+   "read": "밤샘장인별로안강함"
+  },
+  {
+   "lang": "Korean",
+   "truth": "새벽감성: 어그로 끌지마",
+   "edits": 0,
+   "chars": 10,
+   "missed": false,
+   "read": "새벽감성어그로끌지마"
+  },
+  {
+   "lang": "Korean",
+   "truth": "민트초코: 한국에 건즈 방송하는 유튜버가 있어요!",
+   "edits": 0,
+   "chars": 21,
+   "missed": false,
+   "read": "민트초코한국에건즈방송하는유튜버가있어요!"
+  },
+  {
+   "lang": "Korean",
+   "truth": "노을빛: 너라면 자주 먹어!?",
+   "edits": 1,
+   "chars": 12,
+   "missed": false,
+   "read": "노을브너라면자주먹어!?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "고양이짱: 내전하실분계신가요",
+   "edits": 0,
+   "chars": 13,
+   "missed": false,
+   "read": "고양이짱내전하실분계신가요"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "치킨러버: 初見です！よろしくお願いします",
+   "edits": 16,
+   "chars": 19,
+   "missed": true,
+   "read": null
+  },
+  {
+   "lang": "Korean",
+   "truth": "MiggyBear: 클랜 들어올래?",
+   "edits": 0,
+   "chars": 16,
+   "missed": false,
+   "read": "MiggyBear클랜들어올래?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "킹갓제너럴: 또 또 죽었네",
+   "edits": 0,
+   "chars": 10,
+   "missed": false,
+   "read": "킹갓제너럴또또죽었네"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "Klipord: 配信何時まで？",
+   "edits": 7,
+   "chars": 14,
+   "missed": false,
+   "read": "Klipord?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "kimtaewon: 팅겼어",
+   "edits": 0,
+   "chars": 12,
+   "missed": false,
+   "read": "kimtaewon팅겼어"
+  },
+  {
+   "lang": "English",
+   "truth": "Zorvax: can you play ranked next?",
+   "edits": 0,
+   "chars": 27,
+   "missed": false,
+   "read": "Zorvaxcanyouplayrankednext?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "게임하는곰: 렉 걸렸어",
+   "edits": 1,
+   "chars": 9,
+   "missed": false,
+   "read": "게임하는콤렉걸렸어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Hikari_jp: ㅇㅇ그래가자",
+   "edits": 2,
+   "chars": 15,
+   "missed": false,
+   "read": "Hikari_jpo그래가자"
+  },
+  {
+   "lang": "English",
+   "truth": "별빛소녀: what rank are you?",
+   "edits": 1,
+   "chars": 19,
+   "missed": false,
+   "read": "별소녀whatrankareyou?"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "킹갓제너럴: 哈哈哈笑死我了",
+   "edits": 7,
+   "chars": 12,
+   "missed": true,
+   "read": null
+  },
+  {
+   "lang": "Korean",
+   "truth": "킹갓제너럴: 클랜 들어올래?",
+   "edits": 0,
+   "chars": 12,
+   "missed": false,
+   "read": "킹갓제너럴클랜들어올래?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Zorvax: 팅겼어",
+   "edits": 0,
+   "chars": 9,
+   "missed": false,
+   "read": "Zorvax팅겼어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "blond: ㅠㅠ",
+   "edits": 1,
+   "chars": 7,
+   "missed": false,
+   "read": "blondㅠπ"
+  },
+  {
+   "lang": "English",
+   "truth": "별빛소녀: gg",
+   "edits": 3,
+   "chars": 6,
+   "missed": false,
+   "read": "빌보소녀g9"
+  },
+  {
+   "lang": "Spanish",
+   "truth": "kimtaewon: saludos desde mexico",
+   "edits": 0,
+   "chars": 27,
+   "missed": false,
+   "read": "kimtaewonsaludosdesdemexico"
+  },
+  {
+   "lang": "Korean",
+   "truth": "kimtaewon: 와 이걸 피하네",
+   "edits": 0,
+   "chars": 15,
+   "missed": false,
+   "read": "kimtaewon와이걸피하네"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "MiggyBear: 主播好厉害",
+   "edits": 5,
+   "chars": 14,
+   "missed": false,
+   "read": "MiggyBear"
+  },
+  {
+   "lang": "Korean",
+   "truth": "고양이짱: 렉 걸렸어",
+   "edits": 0,
+   "chars": 8,
+   "missed": false,
+   "read": "고양이짱렉걸렸어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "coconut: 팅겼어",
+   "edits": 0,
+   "chars": 10,
+   "missed": false,
+   "read": "coconut팅겼어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "노을빛: 방 팠어",
+   "edits": 1,
+   "chars": 6,
+   "missed": false,
+   "read": "노을봇방팠어"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "고양이짱: 主播好厉害",
+   "edits": 5,
+   "chars": 9,
+   "missed": true,
+   "read": null
+  },
+  {
+   "lang": "Korean",
+   "truth": "치킨러버: 너라면 자주 먹어!?",
+   "edits": 0,
+   "chars": 13,
+   "missed": false,
+   "read": "치킨러버너라면자주먹어!?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "danny_mx: 딜 좀 넣어",
+   "edits": 1,
+   "chars": 12,
+   "missed": false,
+   "read": "danny_mx딜좀놓어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "MiggyBear: 그거잘잡혀!?핑문제는없어!?",
+   "edits": 0,
+   "chars": 24,
+   "missed": false,
+   "read": "MiggyBear그거잘잡혀!?핑문제는없어!?"
+  },
+  {
+   "lang": "English",
+   "truth": "MiggyBear: gg",
+   "edits": 0,
+   "chars": 11,
+   "missed": false,
+   "read": "MiggyBeargg"
+  },
+  {
+   "lang": "Portuguese",
+   "truth": "노을빛: kkkkk mano que isso",
+   "edits": 1,
+   "chars": 19,
+   "missed": false,
+   "read": "노을kkkkkmanoqueisso"
+  },
+  {
+   "lang": "English",
+   "truth": "뽀로로: chat is wild today",
+   "edits": 1,
+   "chars": 18,
+   "missed": false,
+   "read": "로로chatiswildtoday"
+  },
+  {
+   "lang": "Korean",
+   "truth": "새벽감성: 별풍선 100개 쏩니다 ㅋㅋ",
+   "edits": 1,
+   "chars": 16,
+   "missed": false,
+   "read": "새벽감성별풍선100개씁니다ㅋㅋ"
+  },
+  {
+   "lang": "Korean",
+   "truth": "민트초코: 한국에 건즈 방송하는 유튜버가 있어요!",
+   "edits": 0,
+   "chars": 21,
+   "missed": false,
+   "read": "민트초코한국에건즈방송하는유튜버가있어요!"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Zorvax: ㄱㄱ",
+   "edits": 2,
+   "chars": 8,
+   "missed": false,
+   "read": "Zorvax77"
+  },
+  {
+   "lang": "Korean",
+   "truth": "nightowl_99: 뉴비임",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "nightowl_99뉴비임"
+  },
+  {
+   "lang": "English",
+   "truth": "밤샘장인: that was insane",
+   "edits": 0,
+   "chars": 17,
+   "missed": false,
+   "read": "밤샘장인thatwasinsane"
+  },
+  {
+   "lang": "English",
+   "truth": "민트초코: how long have you played?",
+   "edits": 1,
+   "chars": 25,
+   "missed": false,
+   "read": "민트코howlonghaveyouplayed?"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "MiggyBear: それな",
+   "edits": 3,
+   "chars": 12,
+   "missed": false,
+   "read": "MiggyBear"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "coconut: 今の上手すぎるwww",
+   "edits": 7,
+   "chars": 17,
+   "missed": false,
+   "read": "coconutwww"
+  },
+  {
+   "lang": "Korean",
+   "truth": "킹갓제너럴: 방 팠어",
+   "edits": 0,
+   "chars": 8,
+   "missed": false,
+   "read": "킹갓제너럴방팠어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "뽀로로: 어그로 끌지마",
+   "edits": 1,
+   "chars": 9,
+   "missed": false,
+   "read": "쁘로로어그로끌지마"
+  },
+  {
+   "lang": "Korean",
+   "truth": "치킨러버: 별풍선 100개 쏩니다 ㅋㅋ",
+   "edits": 1,
+   "chars": 16,
+   "missed": false,
+   "read": "치킨러버별풍선100개씁니다ㅋㅋ"
+  },
+  {
+   "lang": "Korean",
+   "truth": "danny_mx: 고인물이네",
+   "edits": 0,
+   "chars": 13,
+   "missed": false,
+   "read": "danny_mx고인물이네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "치킨러버: 킹받네 진짜",
+   "edits": 0,
+   "chars": 9,
+   "missed": false,
+   "read": "치킨러버킹받네진짜"
+  },
+  {
+   "lang": "Korean",
+   "truth": "luquitas_ar: gemi다만듬?",
+   "edits": 0,
+   "chars": 19,
+   "missed": false,
+   "read": "luquitas_argemi다만듬?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "노을빛: ㅇㅇ 이거 번역되는지 봐줘",
+   "edits": 3,
+   "chars": 14,
+   "missed": false,
+   "read": "노을이거번역되는지봐줘"
+  },
+  {
+   "lang": "Korean",
+   "truth": "치킨러버: 방장님 오늘 몇시까지 방송해요?",
+   "edits": 1,
+   "chars": 18,
+   "missed": false,
+   "read": "치킨러버방장님오늘및시까지방송해요?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "킹갓제너럴: 뉴비임",
+   "edits": 0,
+   "chars": 8,
+   "missed": false,
+   "read": "킹갓제너럴뉴비임"
+  },
+  {
+   "lang": "Korean",
+   "truth": "게임하는곰: ㅠㅠ",
+   "edits": 1,
+   "chars": 7,
+   "missed": false,
+   "read": "게임하는공ㅠㅠ"
+  },
+  {
+   "lang": "Korean",
+   "truth": "킹갓제너럴: 와 이걸 피하네",
+   "edits": 0,
+   "chars": 11,
+   "missed": false,
+   "read": "킹갓제너럴와이걸피하네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "치킨러버: 별로 안 강함",
+   "edits": 0,
+   "chars": 9,
+   "missed": false,
+   "read": "치킨러버별로안강함"
+  },
+  {
+   "lang": "Korean",
+   "truth": "nightowl_99: gemi다만듬?",
+   "edits": 0,
+   "chars": 19,
+   "missed": false,
+   "read": "nightowl_99gemi다만듬?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "뽀로로: 그거잘잡혀!?핑문제는없어!?",
+   "edits": 1,
+   "chars": 18,
+   "missed": false,
+   "read": "쁘로로그거잘잡혀!?핑문제는없어!?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "밤샘장인: 또 또 죽었네",
+   "edits": 0,
+   "chars": 9,
+   "missed": false,
+   "read": "밤샘장인또또죽었네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "새벽감성: 렉 걸렸어",
+   "edits": 0,
+   "chars": 8,
+   "missed": false,
+   "read": "새벽감성렉걸렸어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "게임하는곰: 배고픔",
+   "edits": 0,
+   "chars": 8,
+   "missed": false,
+   "read": "게임하는곰배고픔"
+  },
+  {
+   "lang": "Korean",
+   "truth": "게임하는곰: 어그로 끌지마",
+   "edits": 1,
+   "chars": 11,
+   "missed": false,
+   "read": "게임하는곱어그로끌지마"
+  },
+  {
+   "lang": "Korean",
+   "truth": "MiggyBear: 킹받네 진짜",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "MiggyBear킹받네진짜"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "nightowl_99: 666",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "nightowl_99666"
+  },
+  {
+   "lang": "Korean",
+   "truth": "mochi_mochi: 별로 안 강함",
+   "edits": 0,
+   "chars": 16,
+   "missed": false,
+   "read": "mochi_mochi별로안강함"
+  },
+  {
+   "lang": "English",
+   "truth": "xX_Sora_Xx: chat is wild today",
+   "edits": 0,
+   "chars": 25,
+   "missed": false,
+   "read": "xX_Sora_Xxchatiswildtoday"
+  },
+  {
+   "lang": "Korean",
+   "truth": "blond: 너라면 자주 먹어!?",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "blond너라면자주먹어!?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "고양이짱: 뉴비임",
+   "edits": 0,
+   "chars": 7,
+   "missed": false,
+   "read": "고양이짱뉴비임"
+  },
+  {
+   "lang": "Korean",
+   "truth": "고양이짱: 또 또 죽었네",
+   "edits": 0,
+   "chars": 9,
+   "missed": false,
+   "read": "고양이짱또또죽었네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "xX_Sora_Xx: 그거잘잡혀!?핑문제는없어!?",
+   "edits": 0,
+   "chars": 25,
+   "missed": false,
+   "read": "xX_Sora_Xx그거잘잡혀!?핑문제는없어!?"
+  },
+  {
+   "lang": "English",
+   "truth": "Klipord: LETS GOOO",
+   "edits": 0,
+   "chars": 15,
+   "missed": false,
+   "read": "KlipordLETSGOOO"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "민트초코: 配信何時まで？",
+   "edits": 8,
+   "chars": 11,
+   "missed": true,
+   "read": null
+  },
+  {
+   "lang": "English",
+   "truth": "게임하는곰: can you play ranked next?",
+   "edits": 1,
+   "chars": 26,
+   "missed": false,
+   "read": "게임하는canyouplayrankednext?"
+  },
+  {
+   "lang": "English",
+   "truth": "게임하는곰: chat is wild today",
+   "edits": 1,
+   "chars": 20,
+   "missed": false,
+   "read": "게임하는chatiswildtoday"
+  },
+  {
+   "lang": "Korean",
+   "truth": "킹갓제너럴: ㅇㅇ",
+   "edits": 2,
+   "chars": 7,
+   "missed": false,
+   "read": "킹갓제너럴0o"
+  },
+  {
+   "lang": "English",
+   "truth": "치킨러버: can you play ranked next?",
+   "edits": 2,
+   "chars": 25,
+   "missed": false,
+   "read": "킨러ㅂcanyouplayrankednext?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "새벽감성: 별로 안 강함",
+   "edits": 0,
+   "chars": 9,
+   "missed": false,
+   "read": "새벽감성별로안강함"
+  },
+  {
+   "lang": "English",
+   "truth": "밤샘장인: what rank are you?",
+   "edits": 0,
+   "chars": 19,
+   "missed": false,
+   "read": "밤샘장인whatrankareyou?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "xX_Sora_Xx: 렉 걸렸어",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "xX_Sora_Xx렉걸렸어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "킹갓제너럴: ㄱㄱ",
+   "edits": 2,
+   "chars": 7,
+   "missed": false,
+   "read": "킹갓제너럴77"
+  },
+  {
+   "lang": "Portuguese",
+   "truth": "뽀로로: salve do brasil",
+   "edits": 1,
+   "chars": 16,
+   "missed": false,
+   "read": "로로salvedobrasil"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "민트초코: 主播好厉害",
+   "edits": 6,
+   "chars": 9,
+   "missed": true,
+   "read": null
+  },
+  {
+   "lang": "Korean",
+   "truth": "뽀로로: ㅇㅇ그래가자",
+   "edits": 1,
+   "chars": 9,
+   "missed": false,
+   "read": "쁘로로ㅇㅇ그래가자"
+  },
+  {
+   "lang": "Korean",
+   "truth": "새벽감성: 한국에 건즈 방송하는 유튜버가 있어요!",
+   "edits": 0,
+   "chars": 21,
+   "missed": false,
+   "read": "새벽감성한국에건즈방송하는유튜버가있어요!"
+  },
+  {
+   "lang": "Portuguese",
+   "truth": "밤샘장인: kkkkk mano que isso",
+   "edits": 1,
+   "chars": 20,
+   "missed": false,
+   "read": "밤심장인kkkkkmanoqueisso"
+  },
+  {
+   "lang": "English",
+   "truth": "킹갓제너럴: W streamer",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "킹갓제너럴Wstreamer"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "Hikari_jp: 哈哈哈笑死我了",
+   "edits": 7,
+   "chars": 16,
+   "missed": false,
+   "read": "Hikari_jp"
+  },
+  {
+   "lang": "English",
+   "truth": "뽀로로: can you play ranked next?",
+   "edits": 1,
+   "chars": 24,
+   "missed": false,
+   "read": "로로canyouplayrankednext?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "blond: 또 또 죽었네",
+   "edits": 0,
+   "chars": 10,
+   "missed": false,
+   "read": "blond또또죽었네"
+  },
+  {
+   "lang": "English",
+   "truth": "밤샘장인: lmao",
+   "edits": 2,
+   "chars": 8,
+   "missed": false,
+   "read": "밤심장인Imao"
+  },
+  {
+   "lang": "Korean",
+   "truth": "danny_mx: ㅋㅋㅋ 진짜 웃겨",
+   "edits": 0,
+   "chars": 15,
+   "missed": false,
+   "read": "danny_mxㅋㅋㅋ진짜웃겨"
+  },
+  {
+   "lang": "English",
+   "truth": "MiggyBear: W streamer",
+   "edits": 0,
+   "chars": 18,
+   "missed": false,
+   "read": "MiggyBearWstreamer"
+  },
+  {
+   "lang": "Korean",
+   "truth": "pedrinhoBR: 클랜 들어올래?",
+   "edits": 0,
+   "chars": 17,
+   "missed": false,
+   "read": "pedrinhoBR클랜들어올래?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Zorvax: 또 또 죽었네",
+   "edits": 0,
+   "chars": 11,
+   "missed": false,
+   "read": "Zorvax또또죽었네"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "luquitas_ar: 哈哈哈笑死我了",
+   "edits": 7,
+   "chars": 18,
+   "missed": false,
+   "read": "luquitas_ar"
+  },
+  {
+   "lang": "Korean",
+   "truth": "mochi_mochi: 고인물이네",
+   "edits": 0,
+   "chars": 16,
+   "missed": false,
+   "read": "mochi_mochi고인물이네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "danny_mx: 뉴비임",
+   "edits": 0,
+   "chars": 11,
+   "missed": false,
+   "read": "danny_mx뉴비임"
+  },
+  {
+   "lang": "Korean",
+   "truth": "nightowl_99: ㅠㅠ",
+   "edits": 1,
+   "chars": 13,
+   "missed": false,
+   "read": "nightowl_99πㅠ"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "coconut: 初見です！よろしくお願いします",
+   "edits": 15,
+   "chars": 22,
+   "missed": true,
+   "read": null
+  },
+  {
+   "lang": "Spanish",
+   "truth": "danny_mx: saludos desde mexico",
+   "edits": 0,
+   "chars": 26,
+   "missed": false,
+   "read": "danny_mxsaludosdesdemexico"
+  },
+  {
+   "lang": "Korean",
+   "truth": "taco_tuesday: 뉴비임",
+   "edits": 0,
+   "chars": 15,
+   "missed": false,
+   "read": "taco_tuesday뉴비임"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "blond: 今の上手すぎるwww",
+   "edits": 8,
+   "chars": 15,
+   "missed": true,
+   "read": null
+  },
+  {
+   "lang": "Korean",
+   "truth": "pedrinhoBR: 고인물이네",
+   "edits": 0,
+   "chars": 15,
+   "missed": false,
+   "read": "pedrinhoBR고인물이네"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "Hikari_jp: それな",
+   "edits": 3,
+   "chars": 12,
+   "missed": false,
+   "read": "Hikari_jpZn"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Zorvax: 어디감?",
+   "edits": 0,
+   "chars": 10,
+   "missed": false,
+   "read": "Zorvax어디감?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "mochi_mochi: 킹받네 진짜",
+   "edits": 0,
+   "chars": 16,
+   "missed": false,
+   "read": "mochi_mochi킹받네진짜"
+  },
+  {
+   "lang": "Korean",
+   "truth": "luquitas_ar: 뉴비임",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "luquitas_ar뉴비임"
+  },
+  {
+   "lang": "English",
+   "truth": "kimtaewon: gg",
+   "edits": 2,
+   "chars": 11,
+   "missed": false,
+   "read": "kimtaewon99"
+  },
+  {
+   "lang": "Korean",
+   "truth": "kimtaewon: 핵쓰는거 아냐?",
+   "edits": 0,
+   "chars": 16,
+   "missed": false,
+   "read": "kimtaewon핵쓰는거아냐?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "xX_Sora_Xx: gemi다만듬?",
+   "edits": 1,
+   "chars": 18,
+   "missed": false,
+   "read": "|xX_Sora_Xxgemi다만듬?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "coconut: 별풍선 100개 쏩니다 ㅋㅋ",
+   "edits": 1,
+   "chars": 19,
+   "missed": false,
+   "read": "coconut별풍선100개씁니다ㅋㅋ"
+  },
+  {
+   "lang": "Spanish",
+   "truth": "Zorvax: jajaja que buena jugada",
+   "edits": 0,
+   "chars": 26,
+   "missed": false,
+   "read": "Zorvaxjajajaquebuenajugada"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "coconut: 这把稳了",
+   "edits": 4,
+   "chars": 11,
+   "missed": false,
+   "read": "coconut"
+  },
+  {
+   "lang": "English",
+   "truth": "Syud0: chat is wild today",
+   "edits": 1,
+   "chars": 20,
+   "missed": false,
+   "read": "Syudochatiswildtoday"
+  },
+  {
+   "lang": "Korean",
+   "truth": "coconut: 그거잘잡혀!?핑문제는없어!?",
+   "edits": 1,
+   "chars": 22,
+   "missed": false,
+   "read": "coconut그거질잡혀!?핑문제는없어!?"
+  },
+  {
+   "lang": "English",
+   "truth": "nightowl_99: can you play ranked next?",
+   "edits": 0,
+   "chars": 32,
+   "missed": false,
+   "read": "nightowl_99canyouplayrankednext?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "luquitas_ar: 나 지금 접속중",
+   "edits": 0,
+   "chars": 17,
+   "missed": false,
+   "read": "luquitas_ar나지금접속중"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Hikari_jp: 클랜 들어올래?",
+   "edits": 1,
+   "chars": 16,
+   "missed": false,
+   "read": "Hikarijp클랜들어올래?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Syud0: 핵쓰는거 아냐?",
+   "edits": 1,
+   "chars": 12,
+   "missed": false,
+   "read": "Syudo핵쓰는거아냐?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Zorvax: 가야됨",
+   "edits": 0,
+   "chars": 9,
+   "missed": false,
+   "read": "Zorvax가야됨"
+  },
+  {
+   "lang": "English",
+   "truth": "Klipord: how long have you played?",
+   "edits": 0,
+   "chars": 28,
+   "missed": false,
+   "read": "Klipordhowlonghaveyouplayed?"
+  },
+  {
+   "lang": "English",
+   "truth": "xX_Sora_Xx: W streamer",
+   "edits": 1,
+   "chars": 19,
+   "missed": false,
+   "read": "LxX_Sora_XxWstreamer"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "Syud0: 今の上手すぎるwww",
+   "edits": 9,
+   "chars": 15,
+   "missed": true,
+   "read": null
+  },
+  {
+   "lang": "Korean",
+   "truth": "nightowl_99: 클랜 들어올래?",
+   "edits": 0,
+   "chars": 18,
+   "missed": false,
+   "read": "nightowl_99클랜들어올래?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Zorvax: ㄹㅇ 개웃기네",
+   "edits": 1,
+   "chars": 12,
+   "missed": false,
+   "read": "LZorvaxㄹㅇ개웃기네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "taco_tuesday: 딜 좀 넣어",
+   "edits": 1,
+   "chars": 16,
+   "missed": false,
+   "read": "taco_tuesday딜좀놓어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Klipord: 너라면 자주 먹어!?",
+   "edits": 2,
+   "chars": 16,
+   "missed": false,
+   "read": "20Klipord너라면자주먹어!?"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "coconut: それな",
+   "edits": 3,
+   "chars": 10,
+   "missed": false,
+   "read": "coconutZn"
+  },
+  {
+   "lang": "Korean",
+   "truth": "xX_Sora_Xx: 렉 걸렸어",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "xX_Sora_Xx렉걸렸어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "pedrinhoBR: 뉴비임",
+   "edits": 0,
+   "chars": 13,
+   "missed": false,
+   "read": "pedrinhoBR뉴비임"
+  },
+  {
+   "lang": "Korean",
+   "truth": "danny_mx: 한국에 건즈 방송하는 유튜버가 있어요!",
+   "edits": 0,
+   "chars": 25,
+   "missed": false,
+   "read": "danny_mx한국에건즈방송하는유튜버가있어요!"
+  },
+  {
+   "lang": "Korean",
+   "truth": "danny_mx: 다시보기 있어요?",
+   "edits": 0,
+   "chars": 16,
+   "missed": false,
+   "read": "danny_mx다시보기있어요?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "blond: 너라면 자주 먹어!?",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "blond너라면자주먹어!?"
+  },
+  {
+   "lang": "English",
+   "truth": "danny_mx: lmao",
+   "edits": 1,
+   "chars": 12,
+   "missed": false,
+   "read": "danny_mxImao"
+  },
+  {
+   "lang": "Korean",
+   "truth": "pedrinhoBR: 배고픔",
+   "edits": 0,
+   "chars": 13,
+   "missed": false,
+   "read": "pedrinhoBR배고픔"
+  },
+  {
+   "lang": "Korean",
+   "truth": "coconut: 맥콜도 가끔 먹으면 맛있잖음",
+   "edits": 0,
+   "chars": 19,
+   "missed": false,
+   "read": "coconut맥콜도가끔먹으면맛있잖음"
+  },
+  {
+   "lang": "Korean",
+   "truth": "nightowl_99: ㅋㅋㅋㅋ",
+   "edits": 0,
+   "chars": 15,
+   "missed": false,
+   "read": "nightowl_99ㅋㅋㅋㅋ"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Zorvax: 나 지금 접속중",
+   "edits": 1,
+   "chars": 12,
+   "missed": false,
+   "read": "|Zorvax나지금접속중"
+  },
+  {
+   "lang": "English",
+   "truth": "coconut: first time here, love the stream",
+   "edits": 0,
+   "chars": 34,
+   "missed": false,
+   "read": "coconutfirsttimehere,lovethestream"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "MiggyBear: それな",
+   "edits": 3,
+   "chars": 12,
+   "missed": false,
+   "read": "MiggyBearzn창"
+  },
+  {
+   "lang": "English",
+   "truth": "Syud0: gg",
+   "edits": 1,
+   "chars": 7,
+   "missed": false,
+   "read": "Syudogg"
+  },
+  {
+   "lang": "Korean",
+   "truth": "coconut: 어그로 끌지마",
+   "edits": 0,
+   "chars": 13,
+   "missed": false,
+   "read": "coconut어그로끌지마"
+  },
+  {
+   "lang": "Korean",
+   "truth": "MiggyBear: 별풍선 100개 쏩니다 ㅋㅋ",
+   "edits": 2,
+   "chars": 21,
+   "missed": false,
+   "read": "LMiggyBear별풍선100개씁니다ㅋㅋ"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "mochi_mochi: 哈哈哈笑死我了",
+   "edits": 7,
+   "chars": 18,
+   "missed": false,
+   "read": "mochi_mochi"
+  },
+  {
+   "lang": "Korean",
+   "truth": "taco_tuesday: 맥콜도 가끔 먹으면 맛있잖음",
+   "edits": 0,
+   "chars": 24,
+   "missed": false,
+   "read": "taco_tuesday맥콜도가끔먹으면맛있잖음"
+  },
+  {
+   "lang": "Korean",
+   "truth": "blond: ㄱㄱ",
+   "edits": 2,
+   "chars": 7,
+   "missed": false,
+   "read": "blond77"
+  },
+  {
+   "lang": "Korean",
+   "truth": "taco_tuesday: 어그로 끌지마",
+   "edits": 0,
+   "chars": 18,
+   "missed": false,
+   "read": "taco_tuesday어그로끌지마"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Syud0: ㄱㄱ",
+   "edits": 3,
+   "chars": 7,
+   "missed": false,
+   "read": "Syudo77"
+  },
+  {
+   "lang": "Spanish",
+   "truth": "nightowl_99: me saludas?",
+   "edits": 0,
+   "chars": 21,
+   "missed": false,
+   "read": "nightowl_99mesaludas?"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "Syud0: 哈哈哈笑死我了",
+   "edits": 8,
+   "chars": 12,
+   "missed": true,
+   "read": null
+  },
+  {
+   "lang": "Korean",
+   "truth": "Syud0: 딜 좀 넣어",
+   "edits": 2,
+   "chars": 9,
+   "missed": false,
+   "read": "Syudo딜좀놓어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "nightowl_99: 다시보기 있어요?",
+   "edits": 0,
+   "chars": 19,
+   "missed": false,
+   "read": "nightowl_99다시보기있어요?"
+  },
+  {
+   "lang": "Portuguese",
+   "truth": "luquitas_ar: kkkkk mano que isso",
+   "edits": 0,
+   "chars": 27,
+   "missed": false,
+   "read": "luquitas_arkkkkkmanoqueisso"
+  },
+  {
+   "lang": "Korean",
+   "truth": "xX_Sora_Xx: 방 팠어",
+   "edits": 0,
+   "chars": 13,
+   "missed": false,
+   "read": "xX_Sora_Xx방팠어"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "danny_mx: それな",
+   "edits": 3,
+   "chars": 11,
+   "missed": false,
+   "read": "danny_mxZn창"
+  },
+  {
+   "lang": "Spanish",
+   "truth": "danny_mx: me saludas?",
+   "edits": 0,
+   "chars": 18,
+   "missed": false,
+   "read": "danny_mxmesaludas?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Hikari_jp: 한판 더?",
+   "edits": 0,
+   "chars": 13,
+   "missed": false,
+   "read": "Hikari_jp한판더?"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "blond: 初見です！よろしくお願いします",
+   "edits": 15,
+   "chars": 20,
+   "missed": true,
+   "read": null
+  },
+  {
+   "lang": "Korean",
+   "truth": "blond: 고인물이네",
+   "edits": 0,
+   "chars": 10,
+   "missed": false,
+   "read": "blond고인물이네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "MiggyBear: ㅋㅋㅋ 진짜 웃겨",
+   "edits": 0,
+   "chars": 16,
+   "missed": false,
+   "read": "MiggyBearㅋㅋㅋ진짜웃겨"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "mochi_mochi: 666",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "mochi_mochi666"
+  },
+  {
+   "lang": "Korean",
+   "truth": "danny_mx: 다시보기 있어요?",
+   "edits": 0,
+   "chars": 16,
+   "missed": false,
+   "read": "danny_mx다시보기있어요?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "nightowl_99: 방 팠어",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "nightowl_99방팠어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "taco_tuesday: 못하네",
+   "edits": 0,
+   "chars": 15,
+   "missed": false,
+   "read": "taco_tuesday못하네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "MiggyBear: 한판 더?",
+   "edits": 0,
+   "chars": 13,
+   "missed": false,
+   "read": "MiggyBear한판더?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "nightowl_99: 또 또 죽었네",
+   "edits": 0,
+   "chars": 16,
+   "missed": false,
+   "read": "nightowl_99또또죽었네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "coconut: 별로 안 강함",
+   "edits": 1,
+   "chars": 12,
+   "missed": false,
+   "read": "Lcoconut별로안강함"
+  },
+  {
+   "lang": "Korean",
+   "truth": "xX_Sora_Xx: ㅋㅋㅋ 진짜 웃겨",
+   "edits": 0,
+   "chars": 17,
+   "missed": false,
+   "read": "xX_Sora_Xxㅋㅋㅋ진짜웃겨"
+  },
+  {
+   "lang": "Korean",
+   "truth": "blond: 뉴비임",
+   "edits": 0,
+   "chars": 8,
+   "missed": false,
+   "read": "blond뉴비임"
+  },
+  {
+   "lang": "Chinese",
+   "truth": "MiggyBear: 这把稳了",
+   "edits": 4,
+   "chars": 13,
+   "missed": false,
+   "read": "MiggyBear"
+  },
+  {
+   "lang": "Korean",
+   "truth": "MiggyBear: 렉 걸렸어",
+   "edits": 0,
+   "chars": 13,
+   "missed": false,
+   "read": "MiggyBear렉걸렸어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "mochi_mochi: 그거잘잡혀!?핑문제는없어!?",
+   "edits": 0,
+   "chars": 26,
+   "missed": false,
+   "read": "mochi_mochi그거잘잡혀!?핑문제는없어!?"
+  },
+  {
+   "lang": "Korean",
+   "truth": "blond: 내전하실분계신가요",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "blond내전하실분계신가요"
+  },
+  {
+   "lang": "Korean",
+   "truth": "nightowl_99: 다시보기 있어요?",
+   "edits": 0,
+   "chars": 19,
+   "missed": false,
+   "read": "nightowl_99다시보기있어요?"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "mochi_mochi: それな",
+   "edits": 3,
+   "chars": 14,
+   "missed": false,
+   "read": "mochi_mochi중n창"
+  },
+  {
+   "lang": "Korean",
+   "truth": "MiggyBear: ㅇㅇ 이거 번역되는지 봐줘",
+   "edits": 1,
+   "chars": 20,
+   "missed": false,
+   "read": "MiggyBearㅇo이거번역되는지봐줘"
+  },
+  {
+   "lang": "Korean",
+   "truth": "MiggyBear: 와 이걸 피하네",
+   "edits": 0,
+   "chars": 15,
+   "missed": false,
+   "read": "MiggyBear와이걸피하네"
+  },
+  {
+   "lang": "Korean",
+   "truth": "xX_Sora_Xx: 뉴비임",
+   "edits": 1,
+   "chars": 13,
+   "missed": false,
+   "read": "|xX_Sora_Xx뉴비임"
+  },
+  {
+   "lang": "Korean",
+   "truth": "kimtaewon: 못하네",
+   "edits": 0,
+   "chars": 12,
+   "missed": false,
+   "read": "kimtaewon못하네"
+  },
+  {
+   "lang": "English",
+   "truth": "nightowl_99: how long have you played?",
+   "edits": 1,
+   "chars": 32,
+   "missed": false,
+   "read": "nightowl_g9howlonghaveyouplayed?"
+  },
+  {
+   "lang": "English",
+   "truth": "MiggyBear: lmao",
+   "edits": 1,
+   "chars": 13,
+   "missed": false,
+   "read": "MiggyBearImao"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Klipord: gemi다만듬?",
+   "edits": 0,
+   "chars": 15,
+   "missed": false,
+   "read": "Klipordgemi다만듬?"
+  },
+  {
+   "lang": "Japanese",
+   "truth": "xX_Sora_Xx: それな",
+   "edits": 3,
+   "chars": 13,
+   "missed": false,
+   "read": "xX_Sora_Xx"
+  },
+  {
+   "lang": "Korean",
+   "truth": "luquitas_ar: 방 팠어",
+   "edits": 0,
+   "chars": 14,
+   "missed": false,
+   "read": "luquitas_ar방팠어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "Klipord: 팅겼어",
+   "edits": 0,
+   "chars": 10,
+   "missed": false,
+   "read": "Klipord팅겼어"
+  },
+  {
+   "lang": "Korean",
+   "truth": "nightowl_99: 다시보기 있어요?",
+   "edits": 0,
+   "chars": 19,
+   "missed": false,
+   "read": "nightowl_99다시보기있어요?"
+  }
+ ],
+ "raw": {
+  "soop_00": [
+   "luquitas_ar what rank are you?",
+   "민트초코 saludos desde mexico",
+   "고양이짱me saludas?",
+   "새벽감성",
+   "coconut방팠어",
+   "Zorvax 또 또 죽었네",
+   "민트초코 맥콜도 가끔 먹으면 맛있잖음",
+   "밤샘장인 고인물이네"
+  ],
+  "soop_01": [
+   "고양이짱배고픔",
+   "xX_Sora_Xx gemi다만듬?",
+   "밤샘장인별로안강함",
+   "새벽감성어그로끌지마",
+   "민트초코 한국에 건즈 방송하는 유튜버가있어요!",
+   "노을브 너라면 자주 먹어!?",
+   "고양이짱 내전하실분계신가요",
+   "킨러버L<L"
+  ],
+  "soop_02": [
+   "MiggyBear 클랜들어올래?",
+   "킹갓제너럴 또 또죽었네",
+   "Klipord?",
+   "kimtaewon팅겼어",
+   "Zorvax can you play ranked next?",
+   "게임하는콤 렉 걸렸어",
+   "Hikari_jp o그래가자",
+   "별소녀 what rank are you?"
+  ],
+  "soop_03": [
+   "킹갓제너럴",
+   "킹갓제너럴 클랜 들어올래?",
+   "Zorvax팅겼어",
+   "blond ㅠπ",
+   "빌보소녀g9",
+   "kimtaewon saludos desde mexico",
+   "kimtaewon와이걸피하네",
+   "MiggyBear"
+  ],
+  "soop_04": [
+   "고양이짱 렉걸렸어",
+   "coconut팅겼어",
+   "노을봇방팠어",
+   "고양이짱",
+   "치킨러버 너라면 자주 먹어!?",
+   "danny_mx딜좀놓어",
+   "MiggyBear 그거잘잡혀!?핑문제는없어!?",
+   "MiggyBear gg"
+  ],
+  "soop_05": [
+   "노을 kkkkk mano queisso",
+   "로로chat is wild today",
+   "새벽감성별풍선100개씁니다ㅋㅋ",
+   "민트초코 한국에 건즈 방송하는 유튜버가있어요!",
+   "Zorvax 77",
+   "nightowl_99뉴비임",
+   "밤샘장인that was insane",
+   "민트코 how long have you played?"
+  ],
+  "soop_06": [
+   "MiggyBear",
+   "coconut www",
+   "킹갓제너럴방팠어",
+   "쁘로로어그로끌지마",
+   "치킨러버별풍선100개씁니다ㅋㅋ",
+   "danny_mx 고인물이네",
+   "치킨러버킹받네진짜",
+   "luquitas_ar gemi다만듬?"
+  ],
+  "soop_07": [
+   "노을이거번역되는지봐줘",
+   "치킨러버 방장님 오늘 및시까지 방송해요?",
+   "킹갓제너럴뉴비임",
+   "게임하는공ㅠㅠ",
+   "킹갓제너럴 와이걸피하네",
+   "치킨러버별로안강함",
+   "nightowl_99gemi다만듬?",
+   "쁘로로 그거잘잡혀!?핑문제는없어!?"
+  ],
+  "soop_08": [
+   "밤샘장인 또 또 죽었네",
+   "새벽감성렉걸렸어",
+   "게임하는곰 배고픔",
+   "게임하는곱 어그로 끌지마",
+   "MiggyBear킹받네진짜",
+   "nightowl_99 666",
+   "mochi_mochi별로안강함",
+   "xX_Sora_Xx chat is wild today"
+  ],
+  "soop_09": [
+   "blond 너라면 자주 먹어!?",
+   "고양이짱 뉴비임",
+   "고양이짱또 또죽었네",
+   "xX_Sora_Xx 그거잘잡혀!?핑문제는없어!?",
+   "Klipord LETS GOOO",
+   "민트코?",
+   "게임하는can you play ranked next?",
+   "게임하는chat is wild today"
+  ],
+  "soop_10": [
+   "킹갓제너럴0o",
+   "킨러ㅂ can you play ranked next?",
+   "새벽감성별로안강함",
+   "밤샘장인 what rank are you?",
+   "xX_Sora_Xx렉 걸렸어",
+   "킹갓제너럴77",
+   "로로 salve do brasil",
+   "민트코"
+  ],
+  "soop_11": [
+   "쁘로로ㅇㅇ그래가자",
+   "새벽감성 한국에 건즈 방송하는 유튜버가 있어요!",
+   "밤심장인kkkkk mano queisso",
+   "킹갓제너럴Wstreamer",
+   "Hikari_jp",
+   "로로 can you play ranked next?",
+   "blond 또또죽었네",
+   "밤심장인Imao"
+  ],
+  "twitch_00": [
+   "danny_mx:ㅋㅋㅋ 진짜웃겨",
+   "MiggyBear: W streamer",
+   "pedrinhoBR:클랜 들어올래?",
+   "Zorvax:또 또 죽었네",
+   "luquitas_ar:",
+   "mochi_mochi: 고인물이네",
+   "danny_mx:뉴비임",
+   "nightowl_99: πㅠ"
+  ],
+  "twitch_01": [
+   "coconut:!<",
+   "danny_mx: saludos desde mexico",
+   "taco_tuesday: 뉴비임",
+   "blond: ww",
+   "pedrinhoBR:고인물이네",
+   "Hikari_jp: Zn",
+   "Zorvax: 어디감?",
+   "mochi_mochi:킹받네 진짜"
+  ],
+  "twitch_02": [
+   "luquitas_ar:뉴비임",
+   "kimtaewon: 99",
+   "kimtaewon:핵쓰는거 아냐?",
+   "|xX_Sora_Xx: gemi다만듬?",
+   "coconut: 별풍선 100개 씁니다ㅋㅋ",
+   "Zorvax: jajaja que buena jugada",
+   "coconut:",
+   "Syudo: chat is wild today"
+  ],
+  "twitch_03": [
+   "coconut: 그거질잡혀!?핑문제는 없어!?",
+   "nightowl_99: can you play ranked next?",
+   "luquitas_ar: 나 지금 접속중",
+   "Hikarijp:클랜 들어올래?",
+   "Syudo: 핵쓰는거 아냐?",
+   "Zorvax:가야됨",
+   "Klipord: how long have you played?",
+   "L xX_Sora_Xx: W streamer"
+  ],
+  "twitch_04": [
+   "Syudo: ww",
+   "nightowl_99:클랜 들어올래?",
+   "L Zorvax: ㄹㅇ 개웃기네",
+   "taco_tuesday:딜좀놓어",
+   "20 Klipord: 너라면 자주 먹어!?",
+   "coconut: Zn",
+   "xX_Sora_Xx:렉걸렸어",
+   "pedrinhoBR:뉴비임"
+  ],
+  "twitch_05": [
+   "danny_mx:한국에 건즈 방송하는 유튜버가 있어요!",
+   "danny_mx: 다시보기 있어요?",
+   "blond: 너라면 자주 먹어!?",
+   "danny_mx: Imao",
+   "pedrinhoBR:배고픔",
+   "coconut: 맥콜도 가끔 먹으면 맛있잖음",
+   "nightowl_99:ㅋㅋㅋㅋ",
+   "|Zorvax:나 지금 접속중"
+  ],
+  "twitch_06": [
+   "coconut: first time here, love the stream",
+   "MiggyBear: zn창",
+   "Syudo: gg",
+   "coconut: 어그로끌지마",
+   "L MiggyBear:별풍선 100개 씁니다 ㅋㅋ",
+   "mochi_mochi",
+   "taco_tuesday:맥콜도 가끔 먹으면 맛있잖음",
+   "blond:77"
+  ],
+  "twitch_07": [
+   "taco_tuesday: 어그로 끌지마",
+   "Syudo: 77",
+   "nightowl_99: me saludas?",
+   "Syudo:",
+   "Syudo: 딜 좀 놓어",
+   "nightowl_99: 다시보기 있어요?",
+   "luquitas_ar: kkkkk mano que isso",
+   "xX_Sora_Xx:방 팠어"
+  ],
+  "twitch_08": [
+   "danny_mx: Zn창",
+   "danny_mx: me saludas?",
+   "Hikari_jp: 한판 더?",
+   "blond:<",
+   "blond:고인물이네",
+   "MiggyBear:ㅋㅋㅋ 진짜 웃겨",
+   "mochi_mochi: 666",
+   "danny_mx: 다시보기 있어요?"
+  ],
+  "twitch_09": [
+   "nightowl_99: 방 팠어",
+   "taco_tuesday: 못하네",
+   "MiggyBear: 한판 더?",
+   "nightowl_99: 또 또 죽었네",
+   "L coconut: 별로안 강함",
+   "xX_Sora_Xx:ㅋㅋㅋ 진짜 웃겨",
+   "blond:뉴비임",
+   "MiggyBear:"
+  ],
+  "twitch_10": [
+   "MiggyBear:렉걸렸어",
+   "mochi_mochi:그거잘잡혀!?핑문제는없어!?",
+   "blond:내전하실분계신가요",
+   "nightowl_99: 다시보기 있어요?",
+   "mochi_mochi: 중n창",
+   "MiggyBear:ㅇo 이거 번역되는지 봐줘",
+   "MiggyBear:와 이걸 피하네",
+   "|xX_Sora_Xx:뉴비임"
+  ],
+  "twitch_11": [
+   "kimtaewon:못하네",
+   "nightowl_g9: how long have you played?",
+   "MiggyBear: Imao",
+   "Klipord: gemi다만듬?",
+   "xX_Sora_Xx:",
+   "luquitas_ar: 방팠어",
+   "Klipord:팅겼어",
+   "nightowl_99: 다시보기 있어요?"
+  ]
+ }
+}

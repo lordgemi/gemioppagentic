@@ -1,0 +1,29 @@
+# Local environment and build output: never commit these.
+.venv/
+runtime/
+build/
+dist/
+dist_new/
+__pycache__/
+*.pyc
+
+# Personal: capture region, hotkey, appearance, API keys. Each user has their own.
+settings.json
+# Learned slang glossaries per channel (each PC learns its own)
+channels/
+# Diagnostic log of suspected bad reads/translations (contains real chat)
+review_log.jsonl
+install.log
+
+# Dev scratch
+run*.log
+run*.err
+korean.png
+gunz_scenery.png
+bench/results/img_*.png
+bench/results/pull_*.log
+bench/results/*.err
+
+# Old GemiOppa exe build (does not include the agentic pipeline)
+*.spec
+build_exe.ps1

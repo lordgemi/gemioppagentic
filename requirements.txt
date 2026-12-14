@@ -1,0 +1,11 @@
+# GemiOppagentic dependencies, pinned to the versions tested (Python 3.11).
+PySide6==6.12.1
+paddlepaddle==3.3.1
+paddleocr==3.8.0
+onnxruntime==1.32.0   # OCR inference engine - ~15x faster than paddle's own on CPU
+pillow==13.0.0
+numpy==2.3.5
+# Korean automatic spacing - see spacing.py. Pulls kiwipiepy_model (~110 MB).
+kiwipiepy==0.25.1
+# Language of each Latin-script chat line (agentic/langid.py)
+lingua-language-detector==2.1.1

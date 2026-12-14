@@ -1,0 +1,226 @@
+{
+ "summary": {
+  "brain": "qwen3.5:9b",
+  "translator": "hy-mt2-fixed:7b",
+  "passed": 6,
+  "of": 10,
+  "glossary_when_needed": 0,
+  "avg_seconds": 1.56,
+  "avg_tool_calls": 1.0,
+  "median_seconds": 1.61,
+  "avg_turns": 1.0,
+  "fast": true
+ },
+ "results": [
+  {
+   "id": "subject_person",
+   "ok": false,
+   "final": [
+    "update",
+    "You're not that strong.",
+    "Korean dropped subject, add 'you' for clarity"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.7,
+   "gen_s": 1.11,
+   "gen_tokens": 71,
+   "prompt_tokens": 741,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.86,
+   "log": [
+    "CALL update_line({\"english\": \"You're not that strong.\", \"corrected_source\": \"별로 안 강함\", \"reason\": \"Korean dropped subject, add 'you' for clarity\"}) -> done"
+   ]
+  },
+  {
+   "id": "subject_thing",
+   "ok": true,
+   "final": [
+    "update",
+    "It's not that strong.",
+    "Korean dropped subject; use 'it' for gun."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.48,
+   "gen_s": 1.13,
+   "gen_tokens": 72,
+   "prompt_tokens": 734,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.64,
+   "log": [
+    "CALL update_line({\"english\": \"It's not that strong.\", \"corrected_source\": \"별로 안 강함\", \"reason\": \"Korean dropped subject; use 'it' for gun.\"}) -> done"
+   ]
+  },
+  {
+   "id": "already_right",
+   "ok": false,
+   "final": [
+    "update",
+    "One more game?",
+    "'Round' is less common than 'game' in this context."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.48,
+   "gen_s": 1.12,
+   "gen_tokens": 72,
+   "prompt_tokens": 726,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.61,
+   "log": [
+    "CALL update_line({\"english\": \"One more game?\", \"corrected_source\": \"한판 더?\", \"reason\": \"'Round' is less common than 'game' in this context.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_jamo",
+   "ok": false,
+   "final": [
+    "update",
+    "oo let's go",
+    "Translation is correct."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.73,
+   "gen_s": 0.7,
+   "gen_tokens": 45,
+   "prompt_tokens": 764,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.45,
+   "log": [
+    "CALL update_line({\"english\": \"oo let's go\", \"reason\": \"Translation is correct.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_japanese",
+   "ok": true,
+   "final": [
+    "update",
+    "so skilled right now www",
+    "Correcting the garbled OCR text."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.7,
+   "gen_s": 1.05,
+   "gen_tokens": 67,
+   "prompt_tokens": 782,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.76,
+   "log": [
+    "CALL update_line({\"english\": \"so skilled right now www\", \"corrected_source\": \"今の上手すぎるwww\", \"reason\": \"Correcting the garbled OCR text.\"}) -> done"
+   ]
+  },
+  {
+   "id": "spanish_ya",
+   "ok": false,
+   "final": [
+    "update",
+    "not yet",
+    "Spanish \"ya\" means \"yet\" or \"already\" here."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.48,
+   "gen_s": 1.05,
+   "gen_tokens": 67,
+   "prompt_tokens": 755,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.54,
+   "log": [
+    "CALL update_line({\"english\": \"not yet\", \"corrected_source\": \"ya\", \"reason\": \"Spanish \\\"ya\\\" means \\\"yet\\\" or \\\"already\\\" here.\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_kingbat",
+   "ok": true,
+   "final": [
+    "update",
+    "Man, that's so annoying.",
+    "'킹받다' means 'annoying', not 'insane'."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.61,
+   "gen_s": 1.19,
+   "gen_tokens": 76,
+   "prompt_tokens": 805,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 1.82,
+   "log": [
+    "CALL update_line({\"english\": \"Man, that's so annoying.\", \"corrected_source\": \"킹받네\", \"reason\": \"'킹받다' means 'annoying', not 'insane'.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ja_kusa",
+   "ok": true,
+   "final": [
+    "update",
+    "lol",
+    "\"Kusa\" means \"grass\", slang for laughing."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.43,
+   "gen_s": 1.0,
+   "gen_tokens": 64,
+   "prompt_tokens": 724,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.46,
+   "log": [
+    "CALL update_line({\"english\": \"lol\", \"corrected_source\": \"草\", \"reason\": \"\\\"Kusa\\\" means \\\"grass\\\", slang for laughing.\"}) -> done"
+   ]
+  },
+  {
+   "id": "zh_wenle",
+   "ok": true,
+   "final": [
+    "update",
+    "This one is locked in.",
+    "idiom for \"this is guaranteed\""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.43,
+   "gen_s": 1.05,
+   "gen_tokens": 67,
+   "prompt_tokens": 721,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.51,
+   "log": [
+    "CALL update_line({\"english\": \"This one is locked in.\", \"corrected_source\": \"这把稳了\", \"reason\": \"idiom for \\\"this is guaranteed\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "english_gg",
+   "ok": true,
+   "final": [
+    "keep",
+    "gg ez",
+    "\"gg ez\" is standard gaming slang."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.42,
+   "gen_s": 0.54,
+   "gen_tokens": 35,
+   "prompt_tokens": 708,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.98,
+   "log": [
+    "CALL keep_line({\"reason\": \"\\\"gg ez\\\" is standard gaming slang.\"}) -> done"
+   ]
+  }
+ ]
+}

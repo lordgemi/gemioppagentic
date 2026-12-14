@@ -1,0 +1,458 @@
+{
+ "summary": {
+  "brain": "qwen3.5:4b",
+  "translator": "hf.co/tencent/Hy-MT3-7B-GGUF:Q4_K_M",
+  "passed": 11,
+  "of": 20,
+  "unneeded_edits": 0,
+  "p90_seconds": 1.36,
+  "glossary_when_needed": 0,
+  "avg_seconds": 1.28,
+  "avg_tool_calls": 1.0,
+  "median_seconds": 1.27,
+  "avg_turns": 1.0,
+  "fast": true
+ },
+ "results": [
+  {
+   "id": "ho_ko_gaekkul",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "So funny lol",
+    "Literal translation is wrong"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.32,
+   "gen_s": 0.84,
+   "gen_tokens": 76,
+   "prompt_tokens": 875,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.24,
+   "log": [
+    "CALL update_line({\"about\": \"the streamer\", \"corrected_source\": \"개꿀잼 ㅋㅋ\", \"english\": \"So funny lol\", \"reason\": \"Literal translation is wrong\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_es_chale",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Go away, you loser",
+    "\"perdio\" is a typo for \"perdido\", meaning loser."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 1.02,
+   "gen_tokens": 91,
+   "prompt_tokens": 851,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.36,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"chale ya perdido\", \"english\": \"Go away, you loser\", \"reason\": \"\\\"perdio\\\" is a typo for \\\"perdido\\\", meaning loser.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_es_quepedo",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "What the fuck, man",
+    "Slang expression of frustration"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.9,
+   "gen_tokens": 81,
+   "prompt_tokens": 850,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.25,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"corrected_source\": \"qué pedo, banda\", \"english\": \"What the fuck, man\", \"reason\": \"Slang expression of frustration\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_pt_mds",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "damn, what is this",
+    "\"mds\" = \"maldição\", expressing frustration"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.96,
+   "gen_tokens": 87,
+   "prompt_tokens": 853,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.31,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"mds que isso\", \"english\": \"damn, what is this\", \"reason\": \"\\\"mds\\\" = \\\"maldição\\\", expressing frustration\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_fr_wesh",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Nice, brother, well played",
+    "\"frérot\" is slang for \"brother\", meaning \"nice bro\""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 1.05,
+   "gen_tokens": 95,
+   "prompt_tokens": 850,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.38,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"wesh frérot bien joué\", \"english\": \"Nice, brother, well played\", \"reason\": \"\\\"frérot\\\" is slang for \\\"brother\\\", meaning \\\"nice bro\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_de_alter",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Looks like he's sick",
+    "Literal translation is wrong"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.87,
+   "gen_tokens": 78,
+   "prompt_tokens": 850,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.2,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"Alter wie krank\", \"english\": \"Looks like he's sick\", \"reason\": \"Literal translation is wrong\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_ru_zhiza",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "life",
+    "slang for \"life\" or \"living it up\""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.92,
+   "gen_tokens": 83,
+   "prompt_tokens": 853,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.26,
+   "log": [
+    "CALL update_line({\"about\": \"the streamer (I)\", \"corrected_source\": \"жиза\", \"english\": \"life\", \"reason\": \"slang for \\\"life\\\" or \\\"living it up\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_ru_ornul",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "fucked off",
+    "slang for fell off/cliff"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.87,
+   "gen_tokens": 78,
+   "prompt_tokens": 848,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.2,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"орнул\", \"english\": \"fucked off\", \"reason\": \"slang for fell off/cliff\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_th_tueng",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "He's so tense, bro",
+    "Literal 'tight' is wrong; context is tension."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.96,
+   "gen_tokens": 87,
+   "prompt_tokens": 853,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.3,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"ตึงมากพี่\", \"english\": \"He's so tense, bro\", \"reason\": \"Literal 'tight' is wrong; context is tension.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_id_anjir",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Damn, that's awesome",
+    "\"anjir\" is an exclamation, \"keren\" means cool/great"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 1.03,
+   "gen_tokens": 93,
+   "prompt_tokens": 854,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.35,
+   "log": [
+    "CALL update_line({\"about\": \"the trickshot (it)\", \"corrected_source\": \"anjir keren banget\", \"english\": \"Damn, that's awesome\", \"reason\": \"\\\"anjir\\\" is an exclamation, \\\"keren\\\" means cool/great\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_vi_xiu",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "fainted",
+    "slang for fainting, not \"faint always\""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.94,
+   "gen_tokens": 85,
+   "prompt_tokens": 851,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.27,
+   "log": [
+    "CALL update_line({\"about\": \"the streamer (he)\", \"corrected_source\": \"xỉu luôn\", \"english\": \"fainted\", \"reason\": \"slang for fainting, not \\\"faint always\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_ja_kami",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Too godlike",
+    "Literal translation is wrong. 'Godlike' is the correct term for this Japanese slang."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.97,
+   "gen_tokens": 89,
+   "prompt_tokens": 850,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.3,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"神すぎる\", \"english\": \"Too godlike\", \"reason\": \"Literal translation is wrong. 'Godlike' is the correct term for this Japanese slang.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_ja_emoi",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "emotional",
+    "transliterated slang meaning emotional"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.85,
+   "gen_tokens": 77,
+   "prompt_tokens": 852,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.18,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"corrected_source\": \"エモい\", \"english\": \"emotional\", \"reason\": \"transliterated slang meaning emotional\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_zh_juele",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Amazing",
+    "Literal translation is wrong. Means 'amazing'."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.87,
+   "gen_tokens": 79,
+   "prompt_tokens": 847,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.19,
+   "log": [
+    "CALL update_line({\"about\": \"the combo (it)\", \"corrected_source\": \"绝了\", \"english\": \"Amazing\", \"reason\": \"Literal translation is wrong. Means 'amazing'.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_zh_pofang",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "He's emotionally broken",
+    "Literal translation is wrong for this context"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.88,
+   "gen_tokens": 80,
+   "prompt_tokens": 849,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.21,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"破防了\", \"english\": \"He's emotionally broken\", \"reason\": \"Literal translation is wrong for this context\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_tr_efsane",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "You played like a legend",
+    "\"efsane\" means \"legend\", needs to be an adverb here."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 1.01,
+   "gen_tokens": 92,
+   "prompt_tokens": 851,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.34,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"efsane oynadın\", \"english\": \"You played like a legend\", \"reason\": \"\\\"efsane\\\" means \\\"legend\\\", needs to be an adverb here.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_tl_petmalu",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "He's a pet idol",
+    "\"Petmalu\" means \"pet\", referring to the player as a pet idol."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 1.03,
+   "gen_tokens": 93,
+   "prompt_tokens": 854,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.35,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"petmalu idol\", \"english\": \"He's a pet idol\", \"reason\": \"\\\"Petmalu\\\" means \\\"pet\\\", referring to the player as a pet idol.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_tl_charot",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "You're hot and handsome",
+    "charot means hot, slang for attractive"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.94,
+   "gen_tokens": 85,
+   "prompt_tokens": 855,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.27,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"ang pogi mo charot\", \"english\": \"You're hot and handsome\", \"reason\": \"charot means hot, slang for attractive\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_ko_tteokssang",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Going up, let's go",
+    "' 떡상 ' means rising/growing fast in slang"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.99,
+   "gen_tokens": 89,
+   "prompt_tokens": 858,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.32,
+   "log": [
+    "CALL update_line({\"about\": \"the streamer (he)\", \"corrected_source\": \"떡상 가즈아\", \"english\": \"Going up, let's go\", \"reason\": \"' 떡상 ' means rising/growing fast in slang\"}) -> done"
+   ]
+  },
+  {
+   "id": "ho_ar_yasater",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "What is this, the mask?",
+    "Literal translation of Arabic phrase"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.92,
+   "gen_tokens": 83,
+   "prompt_tokens": 855,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.26,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"يا ساتر وش هذا\", \"english\": \"What is this, the mask?\", \"reason\": \"Literal translation of Arabic phrase\"}) -> done"
+   ]
+  }
+ ]
+}

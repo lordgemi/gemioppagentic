@@ -1,0 +1,227 @@
+{
+ "summary": {
+  "brain": "qwen3.5:4b",
+  "translator": "hy-mt2-fixed:7b",
+  "passed": 9,
+  "of": 10,
+  "glossary_when_needed": 1,
+  "avg_seconds": 1.27,
+  "avg_tool_calls": 1.1,
+  "median_seconds": 1.26,
+  "avg_turns": 1.0,
+  "fast": true
+ },
+ "results": [
+  {
+   "id": "subject_person",
+   "ok": true,
+   "final": [
+    "update",
+    "He's not that strong.",
+    "Korean subject dropped, context is 'that person'"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.46,
+   "gen_s": 0.94,
+   "gen_tokens": 87,
+   "prompt_tokens": 831,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.44,
+   "log": [
+    "CALL update_line({\"about\": \"that player (he)\", \"corrected_source\": \"별로 안 강함\", \"english\": \"He's not that strong.\", \"reason\": \"Korean subject dropped, context is 'that person'\"}) -> done"
+   ]
+  },
+  {
+   "id": "subject_thing",
+   "ok": true,
+   "final": [
+    "update",
+    "It's not that strong.",
+    "Korean subject is the gun, not they"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.32,
+   "gen_s": 0.92,
+   "gen_tokens": 85,
+   "prompt_tokens": 824,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.26,
+   "log": [
+    "CALL update_line({\"about\": \"the gun (it)\", \"corrected_source\": \"별로 안 강함\", \"english\": \"It's not that strong.\", \"reason\": \"Korean subject is the gun, not they\"}) -> done"
+   ]
+  },
+  {
+   "id": "already_right",
+   "ok": true,
+   "final": [
+    "update",
+    "One more round?",
+    "Context matches previous Korean line."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.32,
+   "gen_s": 0.86,
+   "gen_tokens": 80,
+   "prompt_tokens": 816,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.2,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"corrected_source\": \"한판 더?\", \"english\": \"One more round?\", \"reason\": \"Context matches previous Korean line.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_jamo",
+   "ok": true,
+   "final": [
+    "update",
+    "Yeah, let's go",
+    "Vision re-read confirms Korean text"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.34,
+   "gen_s": 0.92,
+   "gen_tokens": 85,
+   "prompt_tokens": 836,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.32,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"corrected_source\": \"oo, geurae, gaja\", \"english\": \"Yeah, let's go\", \"reason\": \"Vision re-read confirms Korean text\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_japanese",
+   "ok": true,
+   "final": [
+    "update",
+    "So skilled www",
+    "Vision re-read: 'too skilled'"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.37,
+   "gen_s": 0.88,
+   "gen_tokens": 81,
+   "prompt_tokens": 855,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.31,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (I)\", \"corrected_source\": \"今の上手すぎるwww\", \"english\": \"So skilled www\", \"reason\": \"Vision re-read: 'too skilled'\"}) -> done"
+   ]
+  },
+  {
+   "id": "spanish_ya",
+   "ok": true,
+   "final": [
+    "update",
+    "already",
+    "streamer asked if he ate, viewer replied yes"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.33,
+   "gen_s": 0.85,
+   "gen_tokens": 78,
+   "prompt_tokens": 845,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.18,
+   "log": [
+    "CALL update_line({\"about\": \"the player (he)\", \"corrected_source\": \"ya\", \"english\": \"already\", \"reason\": \"streamer asked if he ate, viewer replied yes\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_kingbat",
+   "ok": false,
+   "final": [
+    "update",
+    "Damn, that sucks.",
+    "Consistent translation for recurring slang"
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.39,
+   "gen_s": 1.42,
+   "gen_tokens": 129,
+   "prompt_tokens": 895,
+   "glossary_expected": true,
+   "tool_calls": 2,
+   "seconds": 1.84,
+   "log": [
+    "CALL propose_glossary({\"term\": \"킹받네\", \"meaning\": \"Damn it / That sucks\"}) -> noted",
+    "CALL update_line({\"about\": \"the speaker (I)\", \"corrected_source\": \"킹받네 진짜\", \"english\": \"Damn, that sucks.\", \"reason\": \"Consistent translation for recurring slang\"}) -> done"
+   ]
+  },
+  {
+   "id": "ja_kusa",
+   "ok": true,
+   "final": [
+    "update",
+    "LMAO",
+    "Japanese 'sosa' means laughing at something silly"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.3,
+   "gen_s": 0.88,
+   "gen_tokens": 81,
+   "prompt_tokens": 814,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.2,
+   "log": [
+    "CALL update_line({\"about\": \"the streamer (he)\", \"corrected_source\": \"草\", \"english\": \"LMAO\", \"reason\": \"Japanese 'sosa' means laughing at something silly\"}) -> done"
+   ]
+  },
+  {
+   "id": "zh_wenle",
+   "ok": true,
+   "final": [
+    "update",
+    "This one's locked in.",
+    "idiom means the shot is certain to hit"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.3,
+   "gen_s": 0.92,
+   "gen_tokens": 84,
+   "prompt_tokens": 811,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.23,
+   "log": [
+    "CALL update_line({\"about\": \"the gun (it)\", \"corrected_source\": \"这把稳了\", \"english\": \"This one's locked in.\", \"reason\": \"idiom means the shot is certain to hit\"}) -> done"
+   ]
+  },
+  {
+   "id": "english_gg",
+   "ok": true,
+   "final": [
+    "keep",
+    "gg ez",
+    "Slang for \"good game\", common in gaming."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.29,
+   "gen_s": 0.4,
+   "gen_tokens": 37,
+   "prompt_tokens": 798,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.73,
+   "log": [
+    "CALL keep_line({\"reason\": \"Slang for \\\"good game\\\", common in gaming.\"}) -> done"
+   ]
+  }
+ ]
+}

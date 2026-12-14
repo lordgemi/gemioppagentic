@@ -1,0 +1,1146 @@
+"""Always-on-top translation overlay + the one-time screen-region picker.
+
+Same window-chrome approach as the GemiLator (douyin-translator) project:
+click-through/topmost/opacity are done with direct Win32 calls on our own
+HWND rather than Qt window flags, because those need to flip live while the
+window stays open, and re-applying a Qt window flag forces a hide/show
+(native window recreation). See that project for the fuller writeup — this
+is the trimmed version for a single-column translated-line overlay (no
+per-element style grid, no capture-mode/OBS toggle, no self-updater).
+
+Thread-safety: the OCR/translate worker thread calls enqueue()/set_status(),
+which emit Qt signals — Qt marshals those onto the GUI thread automatically.
+"""
+
+import os
+import sys
+import html
+import ctypes
+from ctypes import wintypes
+import threading
+
+import languages
+from translator import clean_api_key as _clean_api_key
+import collections
+
+from PySide6.QtCore import (Qt, QTimer, Signal, QAbstractNativeEventFilter, QRect,
+                            QPoint, QPropertyAnimation, QEasingCurve)
+from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtWidgets import (
+    QApplication, QWidget, QDialog, QLabel, QLineEdit, QCheckBox, QComboBox,
+    QSlider, QPushButton, QGroupBox, QScrollArea, QSizeGrip,
+    QVBoxLayout, QHBoxLayout, QGridLayout, QFrame, QPlainTextEdit,
+)
+
+# ----- Win32 constants -------------------------------------------------
+_GWL_EXSTYLE = -20
+_WS_EX_LAYERED = 0x00080000
+_WS_EX_TRANSPARENT = 0x00000020
+_HWND_TOPMOST = -1
+_HWND_NOTOPMOST = -2
+_SWP_NOMOVE = 0x0002
+_SWP_NOSIZE = 0x0001
+_SWP_NOZORDER = 0x0004
+_SWP_NOACTIVATE = 0x0010
+_SWP_FRAMECHANGED = 0x0020
+_LWA_ALPHA = 0x00000002
+_WM_HOTKEY = 0x0312
+_MOD_ALT = 0x0001
+_MOD_CONTROL = 0x0002
+_MOD_SHIFT = 0x0004
+_MOD_WIN = 0x0008
+_MOD_NOREPEAT = 0x4000
+
+# ctypes.windll functions default to c_int for plain-integer arguments when
+# no argtypes are declared. On 64-bit Python that silently mis-marshals the
+# HWND-sized sentinel values SetWindowPos needs for HWND_TOPMOST (-1) and
+# HWND_NOTOPMOST (-2) — confirmed by direct test: SetWindowPos returned 0
+# (failure) and never actually set the topmost bit until argtypes were
+# declared. This is why "Always on top" silently did nothing.
+_user32 = ctypes.windll.user32
+_user32.SetWindowPos.restype = wintypes.BOOL
+_user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
+                                  ctypes.c_int, ctypes.c_int, wintypes.UINT]
+_user32.GetWindowLongW.restype = ctypes.c_long
+_user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+_user32.SetWindowLongW.restype = ctypes.c_long
+_user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
+_user32.SetLayeredWindowAttributes.restype = wintypes.BOOL
+_user32.SetLayeredWindowAttributes.argtypes = [wintypes.HWND, wintypes.COLORREF,
+                                                ctypes.c_ubyte, wintypes.DWORD]
+_user32.RegisterHotKey.restype = wintypes.BOOL
+_user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
+_user32.UnregisterHotKey.restype = wintypes.BOOL
+_user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
+
+_BG = "#0e0e12"
+_ZEBRA_A = "#15151d"
+_ZEBRA_B = "#0e0e12"
+_HEADER_BG = "#16161d"
+_FIELD_BG = "#1d1d27"
+_TEXT_FG = "#f2f2f5"
+_MUTED_FG = "#7a7a85"
+_LOCK_FG = "#ffd166"
+_OK_FG = "#7bdc8f"
+_ERR_FG = "#ff6b6b"
+# The compose area is deliberately a shade off the chat feed, with a hard
+# rule above it, so it doesn't read as just another message row.
+_COMPOSE_BG = "#141420"
+_COMPOSE_EDGE = "#3a3a4a"
+_USER_ACCENT = "#7fd1ff"
+
+_STYLESHEET = f"""
+QWidget {{ background-color: {_BG}; color: {_TEXT_FG}; }}
+QGroupBox {{ border: 1px solid #33333e; border-radius: 3px; margin-top: 8px;
+             color: {_MUTED_FG}; font-weight: bold; }}
+QGroupBox::title {{ subcontrol-origin: margin; left: 8px; padding: 0 4px; }}
+QLineEdit, QComboBox {{ background-color: {_FIELD_BG}; color: {_TEXT_FG};
+             border: none; padding: 2px 4px; }}
+QCheckBox::indicator {{ background-color: {_FIELD_BG}; border: 1px solid #33333e;
+                         width: 12px; height: 12px; }}
+QCheckBox::indicator:checked {{ background-color: #7fd1ff; border: 1px solid #7fd1ff; }}
+QPushButton {{ background-color: {_FIELD_BG}; color: {_TEXT_FG};
+               border: 1px solid #33333e; padding: 3px 10px; }}
+QPushButton:hover {{ background-color: #26262f; }}
+QSlider::groove:horizontal {{ background: {_FIELD_BG}; height: 4px; }}
+QSlider::handle:horizontal {{ background: {_TEXT_FG}; width: 12px; margin: -5px 0; }}
+"""
+
+
+# ----- native global hotkeys (copied from the douyin-translator project) ---
+class _MSG(ctypes.Structure):
+    _fields_ = [("hwnd", wintypes.HWND), ("message", wintypes.UINT),
+                ("wParam", wintypes.WPARAM), ("lParam", wintypes.LPARAM),
+                ("time", wintypes.DWORD), ("pt_x", wintypes.LONG), ("pt_y", wintypes.LONG)]
+
+
+_VK_NAME = {"esc": 0x1B, "escape": 0x1B, "tab": 0x09, "space": 0x20,
+            "enter": 0x0D, "return": 0x0D, "backspace": 0x08, "delete": 0x2E,
+            "insert": 0x2D, "home": 0x24, "end": 0x23, "pageup": 0x21,
+            "pagedown": 0x22, "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27}
+for _i in range(1, 25):
+    _VK_NAME[f"f{_i}"] = 0x6F + _i if _i > 12 else 0x70 + (_i - 1)
+
+
+def _parse_hotkey(text):
+    mods = _MOD_NOREPEAT
+    vk = None
+    for part in (text or "").lower().replace(" ", "").split("+"):
+        if part in ("ctrl", "control"):
+            mods |= _MOD_CONTROL
+        elif part == "alt":
+            mods |= _MOD_ALT
+        elif part == "shift":
+            mods |= _MOD_SHIFT
+        elif part in ("win", "windows", "super"):
+            mods |= _MOD_WIN
+        elif part in _VK_NAME:
+            vk = _VK_NAME[part]
+        elif len(part) == 1:
+            vk = ord(part.upper())
+    if vk is None:
+        raise ValueError(f"unrecognised hotkey: {text!r}")
+    return mods, vk
+
+
+class _HotkeyFilter(QAbstractNativeEventFilter):
+    def __init__(self):
+        super().__init__()
+        self._callbacks = {}
+
+    def bind(self, hotkey_id, callback):
+        self._callbacks[hotkey_id] = callback
+
+    def unbind_all(self):
+        self._callbacks.clear()
+
+    def nativeEventFilter(self, event_type, message):
+        if event_type == b"windows_generic_MSG":
+            msg = _MSG.from_address(int(message))
+            if msg.message == _WM_HOTKEY:
+                cb = self._callbacks.get(msg.wParam)
+                if cb:
+                    cb()
+        return False, 0
+
+
+class RegionPicker(QWidget):
+    """Full-desktop translucent overlay: drag a rectangle around the chat box.
+    Calls on_done((left, top, right, bottom)) in absolute screen pixels, or
+    on_done(None) if cancelled with Escape."""
+
+    def __init__(self, on_done):
+        super().__init__()
+        self._on_done = on_done
+        self._origin = None
+        self._current = None
+        self.setWindowFlag(Qt.FramelessWindowHint, True)
+        self.setWindowFlag(Qt.WindowStaysOnTopHint, True)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.setCursor(Qt.CrossCursor)
+        screen = QApplication.primaryScreen().virtualGeometry()
+        self.setGeometry(screen)
+        hint = QLabel(
+            "Drag a rectangle around the GunZ chat box  ·  Esc to cancel", self)
+        hint.setStyleSheet(
+            "background-color: #16161d; color: #f2f2f5; padding: 6px 12px; "
+            "border-radius: 4px; font-size: 11pt;")
+        hint.adjustSize()
+        hint.move((screen.width() - hint.width()) // 2, 40)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.fillRect(self.rect(), QColor(0, 0, 0, 90))
+        if self._origin and self._current:
+            rect = QRect(self._origin, self._current).normalized()
+            p.fillRect(rect, QColor(0, 0, 0, 0))   # visually "cut out" via border only
+            pen = QPen(QColor("#7fd1ff"))
+            pen.setWidth(2)
+            p.setPen(pen)
+            p.drawRect(rect)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape:
+            self._finish(None)
+
+    def mousePressEvent(self, event):
+        self._origin = event.position().toPoint()
+        self._current = self._origin
+
+    def mouseMoveEvent(self, event):
+        if self._origin:
+            self._current = event.position().toPoint()
+            self.update()
+
+    def mouseReleaseEvent(self, event):
+        if not self._origin:
+            return
+        rect = QRect(self._origin, event.position().toPoint()).normalized()
+        if rect.width() < 20 or rect.height() < 10:
+            self._finish(None)
+            return
+        origin_screen = self.mapToGlobal(QPoint(0, 0))
+        left = origin_screen.x() + rect.left()
+        top = origin_screen.y() + rect.top()
+        # Qt reports LOGICAL (device-independent) pixels; PIL's ImageGrab
+        # wants PHYSICAL ones. They're the same only at 100% display scaling,
+        # which is why this went unnoticed — but Windows recommends 125% for
+        # a 27" 1440p monitor and 150% for 4K, and at 125% every coordinate
+        # here would be 20% short, so the captured box would sit up and to
+        # the left of the chat and clip most of it.
+        # (Assumes one scale factor across the desktop; a mixed-DPI
+        # multi-monitor setup would need per-screen mapping.)
+        dpr = self.devicePixelRatioF()
+        right, bottom = left + rect.width(), top + rect.height()
+        self._finish((round(left * dpr), round(top * dpr),
+                      round(right * dpr), round(bottom * dpr)))
+
+    def _finish(self, region):
+        self.close()
+        self._on_done(region)
+
+
+class TraceWindow(QWidget):
+    """Live agent trace: what it noticed, which tool it chose, what came back,
+    what it decided. This is what makes the agent visible on stage."""
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("GemiOppagentic — agent trace")
+        self.resize(720, 420)
+        self.setStyleSheet("background-color: #16161a; color: #e6e6ea;")
+        lay = QVBoxLayout(self)
+        self.stats = QLabel("agent idle")
+        self.stats.setStyleSheet("color: #9aa0ff; font-size: 9pt; padding: 4px;")
+        lay.addWidget(self.stats)
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setMaximumBlockCount(800)
+        self.log.setStyleSheet("font-family: Consolas, 'Cascadia Mono', monospace; font-size: 9pt;"
+                               "background-color: #101014; border: none;")
+        lay.addWidget(self.log, 1)
+
+    def add(self, line):
+        self.log.appendPlainText(line)
+
+
+class Overlay(QWidget):
+    _rowSignal = Signal(dict)
+    _statusSignal = Signal(str, object)
+    _invokeSignal = Signal(object)
+    # GemiOppagentic: in-place fixes and the agent trace
+    _updateSignal = Signal(int, str, str)
+    _traceSignal = Signal(int, str, str)
+    _agentStatsSignal = Signal(str)
+
+    def __init__(self, cfg, on_save=None):
+        app = QApplication.instance() or QApplication(sys.argv)
+        self.app = app
+        super().__init__()
+
+        self.cfg = cfg
+        self._on_save = on_save
+        self._on_close = None
+        self._hwnd = None
+        self.locked = False
+        self._settings_win = None
+        self._region_picker = None
+        self._building = False
+        self._stick_bottom = True
+        self._row_count = 0
+        self._rows = collections.deque()
+
+        self._rowSignal.connect(self._render_row)
+        self._statusSignal.connect(self._render_status)
+        self._invokeSignal.connect(lambda fn: fn())
+        self._updateSignal.connect(self._render_update)
+        self._traceSignal.connect(self._render_trace)
+        self._agentStatsSignal.connect(self._render_agent_stats)
+        self._trace_win = None
+
+        self._hotkey_filter = _HotkeyFilter()
+        self.app.installNativeEventFilter(self._hotkey_filter)
+
+        self.setWindowTitle("GemiOppagentic")
+        self.setWindowFlag(Qt.FramelessWindowHint, True)
+        self.setMinimumSize(240, 160)
+        self.setStyleSheet(_STYLESHEET)
+        self._restore_geometry(cfg.WINDOW_GEOMETRY)
+
+        self._build_ui()
+
+        self._hwnd = int(self.winId())
+        self.show()
+        self._enable_layered()
+        self._apply_layered_attrs()
+        self._apply_topmost()
+        self.set_locked(bool(cfg.START_LOCKED))
+
+        # A single HWND_TOPMOST call can still end up buried behind a game
+        # window — some games (even windowed, not fullscreen-exclusive) can
+        # re-assert their own z-order via Direct3D/DirectDraw present calls
+        # or a game-side "always on top" of their own, quietly undoing ours.
+        # Re-applying on a timer is the standard defensive fix other overlay
+        # tools use for exactly this.
+        self._topmost_timer = QTimer(self)
+        self._topmost_timer.timeout.connect(self._apply_topmost)
+        self._topmost_timer.start(2000)
+
+    # ----- layout ------------------------------------------------------------
+    def _build_ui(self):
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        header = QFrame(self)
+        header.setStyleSheet(f"background-color: {_HEADER_BG};")
+        header.setFixedHeight(26)
+        hl = QHBoxLayout(header)
+        hl.setContentsMargins(8, 0, 4, 0)
+        title = QLabel("GemiOppagentic")
+        title.setStyleSheet(f"color: {_MUTED_FG}; font-weight: bold;")
+        hl.addWidget(title)
+        hl.addStretch(1)
+        self._lock_lbl = QLabel("")
+        self._lock_lbl.setStyleSheet(f"color: {_LOCK_FG};")
+        hl.addWidget(self._lock_lbl)
+        gear = QLabel(" ⚙ ")
+        gear.setCursor(Qt.PointingHandCursor)
+        gear.setStyleSheet(f"color: {_MUTED_FG}; font-size: 13pt;")
+        gear.mousePressEvent = lambda e: self.open_settings()
+        hl.addWidget(gear)
+        close_btn = QLabel(" ✕ ")
+        close_btn.setCursor(Qt.PointingHandCursor)
+        close_btn.setStyleSheet(f"color: {_MUTED_FG}; font-weight: bold;")
+        close_btn.mousePressEvent = lambda e: self.close()
+        hl.addWidget(close_btn)
+        header.mousePressEvent = self._drag_start
+        header.mouseMoveEvent = self._drag_move
+        title.mousePressEvent = self._drag_start
+        title.mouseMoveEvent = self._drag_move
+        root.addWidget(header)
+
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        body = QWidget()
+        self._list_layout = QVBoxLayout(body)
+        self._list_layout.setContentsMargins(0, 0, 0, 0)
+        self._list_layout.setSpacing(0)
+        self._list_layout.addStretch(1)
+        scroll.setWidget(body)
+        root.addWidget(scroll, 1)
+        self._scroll = scroll
+        vbar = scroll.verticalScrollBar()
+        self._animating_scroll = False
+        self._scroll_anim = QPropertyAnimation(vbar, b"value", self)
+        self._scroll_anim.setEasingCurve(QEasingCurve.OutCubic)
+        self._scroll_anim.finished.connect(self._on_scroll_anim_finished)
+        vbar.rangeChanged.connect(self._on_scroll_range_changed)
+        vbar.valueChanged.connect(self._on_scroll_value_changed)
+
+        # Reverse translation panel, pinned under the chat feed: type English,
+        # get Korean on the line below, copy it with the button. Deliberately
+        # NOT mixed into the chat feed above — that's incoming messages only.
+        # Needs the overlay UNLOCKED: when locked the window is click-through
+        # by design, so keystrokes go to the game instead.
+        # The whole compose area lives in ONE panel with its own darker
+        # background and a hard top rule, so it reads as a separate tool
+        # rather than another chat row — that ambiguity was the complaint.
+        compose = QFrame(self)
+        compose.setObjectName("composePanel")
+        compose.setStyleSheet(
+            "QFrame#composePanel {"
+            f"  background-color: {_COMPOSE_BG};"
+            f"  border-top: 2px solid {_COMPOSE_EDGE};"
+            "}")
+        cv = QVBoxLayout(compose)
+        cv.setContentsMargins(8, 6, 8, 6)
+        cv.setSpacing(5)
+
+        caption = QLabel(
+            "✎  SAY SOMETHING IN "
+            + languages.resolve(self.cfg.get("SOURCE_LANG")).name.upper())
+        self._compose_caption = caption
+        caption.setStyleSheet(
+            f"color: {_MUTED_FG}; font-size: 7.5pt; font-weight: bold; "
+            f"letter-spacing: 1px; background: transparent; border: none;")
+        cv.addWidget(caption)
+
+        self._reverse_edit = QLineEdit(compose)
+        self._reverse_edit.setPlaceholderText(
+            "type English here, press Enter  ·  add -GT for Google Translate")
+        # Spelled out on hover too: the switch is useless if nobody knows it
+        # exists, and the placeholder disappears as soon as you start typing.
+        self._reverse_edit.setToolTip(
+            "Put -GT anywhere in the line to translate it with Google "
+            "Translate instead.\n"
+            "Useful when the usual translation looks wrong — it's a "
+            "different engine, not a better one.")
+        self._reverse_edit.setMinimumHeight(28)
+        # A real, visible box — and it lights up on focus so it's obvious the
+        # keyboard is going here and not into the game.
+        self._reverse_edit.setStyleSheet(
+            "QLineEdit {"
+            f"  background-color: {_BG};"
+            f"  color: {_TEXT_FG};"
+            f"  border: 1px solid {_COMPOSE_EDGE};"
+            "   border-radius: 4px; padding: 4px 8px;"
+            "}"
+            "QLineEdit:focus {"
+            f"  border: 1px solid {_USER_ACCENT};"
+            f"  background-color: {_FIELD_BG};"
+            "}")
+        self._reverse_edit.returnPressed.connect(self._submit_reverse)
+        cv.addWidget(self._reverse_edit)
+
+        result_row = QFrame(compose)
+        result_row.setStyleSheet("background: transparent; border: none;")
+        rl = QHBoxLayout(result_row)
+        rl.setContentsMargins(0, 0, 0, 0)
+        rl.setSpacing(6)
+        self._reverse_result = QLabel("")
+        self._reverse_result.setWordWrap(True)
+        # Selectable so the text can also be grabbed by hand, not only via the button.
+        self._reverse_result.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self._reverse_result.setStyleSheet(
+            f"color: {_OK_FG}; font-family: '{self.cfg.FONT_FAMILY}'; "
+            f"font-size: {int(self.cfg.FONT_SIZE)}pt; background: transparent; "
+            f"border: none;")
+        rl.addWidget(self._reverse_result, 1)
+        self._copy_btn = QPushButton("Copy")
+        self._copy_btn.setFixedWidth(56)
+        self._copy_btn.setEnabled(False)
+        self._copy_btn.clicked.connect(self._copy_reverse)
+        rl.addWidget(self._copy_btn, 0, Qt.AlignTop)
+        cv.addWidget(result_row)
+        root.addWidget(compose)
+
+        status_bar = QFrame(self)
+        status_bar.setStyleSheet(f"background-color: {_HEADER_BG};")
+        sl = QHBoxLayout(status_bar)
+        sl.setContentsMargins(6, 1, 0, 0)
+        self._status = QLabel("starting…")
+        self._status.setStyleSheet(f"color: {_MUTED_FG}; font-size: 8pt;")
+        sl.addWidget(self._status, 1)
+        grip = QSizeGrip(status_bar)
+        sl.addWidget(grip, 0, Qt.AlignBottom | Qt.AlignRight)
+        root.addWidget(status_bar)
+
+    # ----- window handle / styles --------------------------------------------
+    def _win_ex_style(self):
+        return _user32.GetWindowLongW(self._hwnd, _GWL_EXSTYLE)
+
+    def _set_win_ex_style(self, ex):
+        _user32.SetWindowLongW(self._hwnd, _GWL_EXSTYLE, ex)
+
+    def _enable_layered(self):
+        self._set_win_ex_style(self._win_ex_style() | _WS_EX_LAYERED)
+        _user32.SetWindowPos(
+            self._hwnd, 0, 0, 0, 0, 0,
+            _SWP_NOMOVE | _SWP_NOSIZE | _SWP_NOZORDER | _SWP_NOACTIVATE | _SWP_FRAMECHANGED)
+
+    def _apply_topmost(self):
+        flag = _HWND_TOPMOST if bool(self.cfg.ALWAYS_ON_TOP) else _HWND_NOTOPMOST
+        _user32.SetWindowPos(
+            self._hwnd, flag, 0, 0, 0, 0, _SWP_NOMOVE | _SWP_NOSIZE | _SWP_NOACTIVATE)
+
+    def _apply_layered_attrs(self):
+        try:
+            alpha = max(0, min(255, int(round(float(self.cfg.WINDOW_ALPHA) * 255))))
+        except (ValueError, TypeError):
+            alpha = 230
+        _user32.SetLayeredWindowAttributes(self._hwnd, 0, alpha, _LWA_ALPHA)
+
+    def _apply_click_through(self, enable):
+        ex = self._win_ex_style()
+        if enable:
+            ex |= _WS_EX_TRANSPARENT
+        else:
+            ex &= ~_WS_EX_TRANSPARENT
+        self._set_win_ex_style(ex)
+
+    def set_locked(self, locked):
+        self.locked = locked
+        self._apply_click_through(locked)
+        if locked:
+            self._lock_lbl.setText(f"\U0001F512 {self.cfg.HOTKEY} to unlock ")
+        else:
+            self._lock_lbl.setText(f"\U0001F513 unlocked — {self.cfg.HOTKEY} to lock ")
+        lv = getattr(self, "_lock_chk", None)
+        if lv is not None:
+            self._syncing_lock = True
+            try:
+                lv.setChecked(locked)
+            finally:
+                self._syncing_lock = False
+
+    def toggle_lock(self):
+        self.set_locked(not self.locked)
+
+    # ----- global hotkeys ------------------------------------------------
+    def register_hotkeys(self, toggle_key):
+        user32 = _user32
+        user32.UnregisterHotKey(self._hwnd, 1)
+        self._hotkey_filter.unbind_all()
+        try:
+            mods, vk = _parse_hotkey(toggle_key)
+            if not user32.RegisterHotKey(self._hwnd, 1, mods, vk):
+                raise OSError("hotkey already in use by another app")
+            self._hotkey_filter.bind(1, self.toggle_lock)
+        except Exception as e:
+            self.set_status(f"hotkey registration failed: {e}", ok=False)
+
+    # ----- dragging --------------------------------------------------------
+    def _drag_start(self, event):
+        self._drag_pos = event.globalPosition().toPoint() - self.pos()
+
+    def _drag_move(self, event):
+        # A move event can arrive without a matching _drag_start on this
+        # widget instance (e.g. the press landed on a sub-widget with no
+        # drag handler, or a hide/show cycle from the region picker leaves a
+        # stray queued event) — observed as a live crash, guard against it.
+        if self.locked or not (event.buttons() & Qt.LeftButton) or not hasattr(self, "_drag_pos"):
+            return
+        self.move(event.globalPosition().toPoint() - self._drag_pos)
+
+    def _restore_geometry(self, geom_str):
+        import re
+        m = re.match(r"(\d+)x(\d+)([+-]\d+)([+-]\d+)", str(geom_str) or "")
+        if m:
+            w, h, x, y = (int(v) for v in m.groups())
+            self.resize(w, h)
+            self.move(x, y)
+        else:
+            self.resize(360, 480)
+            self.move(80, 40)
+
+    def _geometry_string(self):
+        return f"{self.width()}x{self.height()}+{self.x()}+{self.y()}"
+
+    # ----- settings panel ------------------------------------------------
+    def open_settings(self):
+        if self.locked:
+            self.set_status("Unlock first (hotkey) to open Settings.", ok=False)
+            return
+        if self._settings_win is not None:
+            self._settings_win.raise_()
+            self._settings_win.activateWindow()
+            return
+
+        win = QDialog(self)
+        win.setWindowTitle("GunZ Overlay · Settings")
+        win.setWindowFlag(Qt.WindowStaysOnTopHint, True)
+        win.setStyleSheet(_STYLESHEET)
+        win.finished.connect(self._on_settings_closed)
+        self._settings_win = win
+
+        self._building = True
+        self._save_timer = QTimer(win)
+        self._save_timer.setSingleShot(True)
+        self._save_timer.timeout.connect(self._do_save)
+
+        layout = QVBoxLayout(win)
+        layout.addWidget(self._build_general_section(win))
+        layout.addWidget(self._build_translation_section(win))
+
+        region_btn = QPushButton("Select chat region…")
+        region_btn.clicked.connect(self._start_region_pick)
+        layout.addWidget(region_btn)
+
+        self._update_btn = QPushButton("Check for update")
+        self._update_btn.clicked.connect(self._do_update)
+        layout.addWidget(self._update_btn)
+
+        bottom = QHBoxLayout()
+        self._settings_status = QLabel("changes apply instantly")
+        self._settings_status.setStyleSheet(f"color: {_MUTED_FG}; font-size: 8pt;")
+        bottom.addWidget(self._settings_status, 1)
+        close_btn = QPushButton("Close")
+        close_btn.clicked.connect(win.close)
+        bottom.addWidget(close_btn)
+        layout.addLayout(bottom)
+
+        self._building = False
+        win.show()
+
+    def _on_settings_closed(self):
+        if self._save_timer.isActive():
+            self._save_timer.stop()
+            self._do_save()
+        try:
+            self.cfg.save()
+        except Exception:
+            pass
+        self._settings_win = None
+
+    def _build_general_section(self, win):
+        sec = QGroupBox("General", win)
+        g = QGridLayout(sec)
+        r = 0
+
+        self._always_top_chk = QCheckBox("Always on top")
+        self._always_top_chk.setChecked(bool(self.cfg.ALWAYS_ON_TOP))
+        self._always_top_chk.toggled.connect(self._live_change)
+        g.addWidget(self._always_top_chk, r, 0, 1, 2)
+        self._show_orig_chk = QCheckBox("Show original untranslated line")
+        self._show_orig_chk.setChecked(bool(self.cfg.SHOW_ORIGINAL))
+        self._show_orig_chk.toggled.connect(self._live_change)
+        g.addWidget(self._show_orig_chk, r, 2, 1, 2)
+        r += 1
+
+        self._casual_chk = QCheckBox("Casual tone (반말 / informal)")
+        self._casual_chk.setChecked(bool(self.cfg.CASUAL_TONE))
+        self._casual_chk.toggled.connect(self._on_casual_toggle)
+        g.addWidget(self._casual_chk, r, 0, 1, 2)
+
+        # GunZ chat is international: Spanish/Portuguese/Turkish/Tagalog lines
+        # get translated too, down their own generic path (see foreign.py).
+        self._foreign_chk = QCheckBox("Translate other languages too")
+        self._foreign_chk.setChecked(bool(self.cfg.TRANSLATE_FOREIGN))
+        self._foreign_chk.toggled.connect(self._on_foreign_toggle)
+        g.addWidget(self._foreign_chk, r, 2, 1, 2)
+        r += 1
+
+        self._lock_chk = QCheckBox("Lock overlay (click-through)")
+        self._lock_chk.setChecked(self.locked)
+        self._lock_chk.toggled.connect(self._on_lock_toggle)
+        g.addWidget(self._lock_chk, r, 0, 1, 3)
+        r += 1
+
+        g.addWidget(QLabel("Opacity"), r, 0)
+        sc = QSlider(Qt.Horizontal)
+        sc.setRange(10, 100)
+        sc.setValue(int(round(float(self.cfg.get("WINDOW_ALPHA")) * 100)))
+        sc.valueChanged.connect(self._on_opacity)
+        g.addWidget(sc, r, 1, 1, 3)
+        r += 1
+
+        g.addWidget(QLabel("Poll interval (s)"), r, 0)
+        self._poll_edit = QLineEdit(str(self.cfg.get("POLL_SECONDS")))
+        self._poll_edit.editingFinished.connect(self._apply_poll)
+        g.addWidget(self._poll_edit, r, 1)
+        r += 1
+
+        self._boost_chk = QCheckBox("Boost chat contrast before reading (try if "
+                                   "text over scenery misreads)")
+        self._boost_chk.setChecked(bool(self.cfg.get("OCR_CONTRAST_BOOST")))
+        self._boost_chk.stateChanged.connect(self._apply_boost)
+        g.addWidget(self._boost_chk, r, 0, 1, 4)
+        r += 1
+
+        g.addWidget(QLabel("Lock hotkey"), r, 0)
+        self._hotkey_edit = QLineEdit(str(self.cfg.get("HOTKEY")))
+        g.addWidget(self._hotkey_edit, r, 1, 1, 2)
+        save_hk = QPushButton("Save")
+        save_hk.clicked.connect(self._save_hotkey)
+        g.addWidget(save_hk, r, 3)
+        return sec
+
+    def _build_translation_section(self, win):
+        sec = QGroupBox("Translation", win)
+        g = QGridLayout(sec)
+        r = 0
+        g.addWidget(QLabel("Source language"), r, 0)
+        # A dropdown, not a text box: the language has to agree with an OCR
+        # recognition model, and a typo used to leave OCR reading Korean while
+        # the prompt claimed another language. languages.py holds the pairs.
+        self._src_lang = QComboBox()
+        self._src_lang.addItems(languages.DISPLAY_NAMES)
+        current = languages.resolve(self.cfg.get("SOURCE_LANG"))
+        self._src_lang.setCurrentText(current.display)
+        self._src_lang.currentIndexChanged.connect(self._apply_translation)
+        g.addWidget(self._src_lang, r, 1, 1, 3)
+        r += 1
+        g.addWidget(QLabel("Translate to"), r, 0)
+        self._tgt_lang = QLineEdit(str(self.cfg.get("TARGET_LANG")))
+        self._tgt_lang.editingFinished.connect(self._apply_translation)
+        g.addWidget(self._tgt_lang, r, 1, 1, 3)
+        r += 1
+        g.addWidget(QLabel("Ollama model"), r, 0)
+        self._model_edit = QLineEdit(str(self.cfg.get("OLLAMA_MODEL")))
+        self._model_edit.editingFinished.connect(self._apply_translation)
+        g.addWidget(self._model_edit, r, 1, 1, 3)
+        r += 1
+
+        # --- cloud backend ------------------------------------------------
+        g.addWidget(QLabel("Translate with"), r, 0)
+        self._backend = QComboBox()
+        self._backend.addItems([
+            "Local model only (free, offline)",
+            "Local reads chat, Gemini writes what you send",
+            "Local + Gemini for hard lines (cheapest cloud)",
+            "Gemini for everything (most cloud usage)"])
+        self._backend.setCurrentIndex(
+            {"ollama": 0, "split": 1, "hybrid": 2, "gemini": 3}.get(
+                str(self.cfg.get("TRANSLATOR_BACKEND")).strip().lower(), 0))
+        self._backend.currentIndexChanged.connect(self._apply_translation)
+        g.addWidget(self._backend, r, 1, 1, 3)
+        r += 1
+
+        # Stated plainly and not buried: the local backend sends nothing
+        # anywhere, and this one does. That difference is the whole reason
+        # someone would want to know which is active.
+        note = QLabel("Gemini sends chat lines to Google and needs internet. "
+                      "The middle option only does so when the local model's "
+                      "answer looks wrong. Local-only sends nothing.")
+        note.setWordWrap(True)
+        note.setStyleSheet(f"color: {_MUTED_FG}; font-size: 9pt;")
+        g.addWidget(note, r, 0, 1, 4)
+        r += 1
+
+        g.addWidget(QLabel("Gemini API key"), r, 0)
+        self._gemini_key = QLineEdit(str(self.cfg.get("GEMINI_API_KEY")))
+        # Masked so a key can't be read off a stream or a screenshot - this
+        # app is literally used while sharing a screen.
+        self._gemini_key.setEchoMode(QLineEdit.Password)
+        self._gemini_key.setPlaceholderText("aistudio.google.com/apikey")
+        self._gemini_key.editingFinished.connect(self._apply_translation)
+        g.addWidget(self._gemini_key, r, 1, 1, 3)
+        r += 1
+
+        g.addWidget(QLabel("Gemini model"), r, 0)
+        self._gemini_model = QLineEdit(str(self.cfg.get("GEMINI_MODEL")))
+        self._gemini_model.editingFinished.connect(self._apply_translation)
+        g.addWidget(self._gemini_model, r, 1, 1, 3)
+        return sec
+
+    # ----- self-update ---------------------------------------------------
+    def _do_update(self):
+        self._update_btn.setEnabled(False)
+        self._set_settings_status("checking GitHub…")
+        from settings import app_dir as _app_dir
+        app_dir = _app_dir()   # next to the .exe when frozen
+
+        def work():
+            try:
+                import updater
+                report = lambda m: self.call_soon(
+                    lambda m=m: self._set_settings_status(m))
+                version = updater.update(app_dir, report)
+                self.call_soon(lambda: self._update_done(version))
+            except Exception as e:
+                self.call_soon(lambda e=e: self._update_failed(e))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _update_done(self, version):
+        self._set_settings_status(f"updated to {version} — click to restart", ok=True)
+        self._update_btn.setText("Restart now")
+        self._update_btn.setEnabled(True)
+        self._update_btn.clicked.disconnect()
+        self._update_btn.clicked.connect(self._restart)
+
+    def _update_failed(self, err):
+        self._set_settings_status(f"update failed: {err}", ok=False)
+        self._update_btn.setEnabled(True)
+
+    def _restart(self):
+        import updater
+        from settings import app_dir as _app_dir
+        try:
+            updater.relaunch(_app_dir())
+        except Exception as e:
+            self._set_settings_status(f"couldn't restart ({e}) — reopen it yourself",
+                                      ok=False)
+            return
+        self.close()
+
+    def _start_region_pick(self):
+        self._settings_win.hide()
+        self.hide()
+        self._region_picker = RegionPicker(self._on_region_picked)
+        self._region_picker.show()
+
+    def _on_region_picked(self, region):
+        self.show()
+        if self._settings_win is not None:
+            self._settings_win.show()
+        if region:
+            self.cfg.set("CAPTURE_REGION", list(region))
+            self._schedule_save()
+            if self._on_save:
+                self._on_save({"CAPTURE_REGION"})
+            self._set_settings_status(f"region set: {region}", ok=True)
+        self._region_picker = None
+
+    # ----- live apply / persistence ------------------------------------------
+    def _live_change(self, *args):
+        if self._building:
+            return
+        self.cfg.set("ALWAYS_ON_TOP", self._always_top_chk.isChecked())
+        self.cfg.set("SHOW_ORIGINAL", self._show_orig_chk.isChecked())
+        self._apply_topmost()
+        self._schedule_save()
+
+    def _schedule_save(self):
+        self._save_timer.start(500)
+
+    def _do_save(self):
+        try:
+            self.cfg.save()
+        except Exception as e:
+            self._set_settings_status(f"save failed: {e}", ok=False)
+
+    def _on_opacity(self, value):
+        if self._building:
+            return
+        self.cfg.set("WINDOW_ALPHA", max(0.0, min(1.0, value / 100.0)))
+        self._apply_layered_attrs()
+        self._schedule_save()
+
+    def _on_foreign_toggle(self, checked):
+        if self._building:
+            return
+        self.cfg.set("TRANSLATE_FOREIGN", bool(checked))
+        self._schedule_save()
+        self._set_settings_status(
+            "translating other languages too" if checked
+            else "only " + str(self.cfg.SOURCE_LANG) + " is translated", ok=True)
+
+    def _on_casual_toggle(self, checked):
+        if self._building:
+            return
+        self.cfg.set("CASUAL_TONE", bool(checked))
+        self._schedule_save()
+        if self._on_save:
+            # Rebuilds both translators so the new register applies immediately.
+            self._on_save({"CASUAL_TONE"})
+        self._set_settings_status(
+            "casual tone on" if checked else "polite tone on", ok=True)
+
+    def _on_lock_toggle(self, checked):
+        if self._building or getattr(self, "_syncing_lock", False):
+            return
+        self.set_locked(checked)
+
+    def _apply_boost(self):
+        if self._building:
+            return
+        self.cfg.set("OCR_CONTRAST_BOOST", bool(self._boost_chk.isChecked()))
+        self._schedule_save()
+
+    def _apply_poll(self):
+        try:
+            val = max(0.3, float(self._poll_edit.text().strip()))
+        except (ValueError, TypeError):
+            return
+        self.cfg.set("POLL_SECONDS", val)
+        self._schedule_save()
+
+    def _apply_translation(self, *args):
+        if self._building:
+            return
+        wanted = {
+            "SOURCE_LANG": languages.resolve(
+                self._src_lang.currentText()).name,
+            "TARGET_LANG": self._tgt_lang.text().strip() or "English",
+            "OLLAMA_MODEL": self._model_edit.text().strip(),
+            "TRANSLATOR_BACKEND": ("ollama", "split", "hybrid", "gemini")[
+                self._backend.currentIndex()],
+            # Cleaned at the point of entry, not just before use: a pasted
+            # key routinely carries curly quotes or a zero-width space, and an
+            # HTTP header is latin-1 so any of them fails the request.
+            "GEMINI_API_KEY": _clean_api_key(self._gemini_key.text()),
+            "GEMINI_MODEL": self._gemini_model.text().strip() or "gemini-2.5-flash-lite",
+        }
+        changed = {k for k, v in wanted.items() if v != str(self.cfg.get(k))}
+        if not changed:
+            return
+        for k in changed:
+            self.cfg.set(k, wanted[k])
+        if "SOURCE_LANG" in changed and getattr(self, "_compose_caption", None):
+            self._compose_caption.setText(
+                "✎  SAY SOMETHING IN "
+                + languages.resolve(wanted["SOURCE_LANG"]).name.upper())
+        self._schedule_save()
+        if self._on_save:
+            try:
+                self._on_save(changed)
+            except Exception as e:
+                self._set_settings_status(f"translation error: {e}", ok=False)
+
+    def _save_hotkey(self):
+        val = self._hotkey_edit.text().strip().lower()
+        if not val:
+            self._set_settings_status("hotkey can't be empty", ok=False)
+            return
+        self.cfg.set("HOTKEY", val)
+        self._schedule_save()
+        self.set_locked(self.locked)
+        if self._on_save:
+            self._on_save({"HOTKEY"})
+        self._set_settings_status(f"lock hotkey set to {val}", ok=True)
+
+    def _set_settings_status(self, text, ok=None):
+        color = _MUTED_FG
+        if ok is True:
+            color = _OK_FG
+        elif ok is False:
+            color = _ERR_FG
+        try:
+            self._settings_status.setText(text)
+            self._settings_status.setStyleSheet(f"color: {color}; font-size: 8pt;")
+        except RuntimeError:
+            pass
+
+    # ----- reverse translation (English -> Korean) ---------------------------
+    def set_reverse_handler(self, fn):
+        """fn(english_text) — called on the GUI thread; it should do the actual
+        translation OFF-thread and come back via show_reverse()."""
+        self._on_reverse = fn
+
+    def _submit_reverse(self):
+        text = self._reverse_edit.text().strip()
+        if not text:
+            return
+        handler = getattr(self, "_on_reverse", None)
+        if handler is None:
+            return
+        self._reverse_edit.clear()
+        self.set_status(f"translating: {text[:40]}…")
+        handler(text)
+
+    def show_reverse(self, english, korean):
+        """Put the Korean in the result line under the input box. Stays out of
+        the chat feed on purpose, and isn't auto-copied — the Copy button (or
+        selecting the text) does that, so the clipboard is never clobbered
+        behind your back mid-game."""
+        self._reverse_result.setText(korean)
+        self._copy_btn.setEnabled(bool(korean))
+        self.set_status("ready — press Copy", ok=True)
+
+    def _copy_reverse(self):
+        text = self._reverse_result.text().strip()
+        if not text:
+            return
+        try:
+            QApplication.clipboard().setText(text)
+            self.set_status("copied to clipboard", ok=True)
+        except Exception as e:
+            self.set_status(f"copy failed: {e}", ok=False)
+
+    # ----- public, thread-safe API --------------------------------------------
+    def enqueue(self, event):
+        """event = {"original": str, "text": str}"""
+        self._rowSignal.emit(event)
+
+    def set_status(self, text, ok=None):
+        self._statusSignal.emit(text, ok)
+
+    def call_soon(self, fn):
+        self._invokeSignal.emit(fn)
+
+    def after(self, ms, fn):
+        QTimer.singleShot(ms, fn)
+
+    # ----- scrolling (stick-to-bottom, animated) -----------------------------
+    def _on_scroll_range_changed(self, _min, maximum):
+        """A new message makes the content taller. Glide down to it instead of
+        snapping — an instant jump makes the text unreadable, because the line
+        you were mid-way through reading is somewhere else by the time your eye
+        gets there. A short ease keeps the movement traceable.
+
+        A big jump (window resize, a burst of messages, first fill) is snapped
+        rather than animated: gliding a long distance is slower to read than
+        simply arriving.
+        """
+        if not self._stick_bottom:
+            return
+        vbar = self._scroll.verticalScrollBar()
+        distance = maximum - vbar.value()
+        if distance <= 0:
+            return
+        if distance > 400 or not bool(self.cfg.SMOOTH_SCROLL):
+            self._set_scroll_silently(maximum)
+            return
+        self._scroll_anim.stop()
+        try:
+            self._scroll_anim.setDuration(max(0, int(self.cfg.SMOOTH_SCROLL_MS)))
+        except (ValueError, TypeError):
+            self._scroll_anim.setDuration(320)
+        self._scroll_anim.setStartValue(vbar.value())
+        self._scroll_anim.setEndValue(maximum)
+        self._animating_scroll = True
+        self._scroll_anim.start()
+
+    def _set_scroll_silently(self, value):
+        """Move the bar without letting valueChanged clear stick-to-bottom."""
+        self._animating_scroll = True
+        try:
+            self._scroll.verticalScrollBar().setValue(value)
+        finally:
+            self._animating_scroll = False
+
+    def _on_scroll_anim_finished(self):
+        self._animating_scroll = False
+
+    def _on_scroll_value_changed(self, value):
+        # Ignore our own animation frames: without this the intermediate
+        # values (which are below the maximum) would look like the user
+        # scrolling up, and auto-follow would switch itself off mid-glide.
+        if self._animating_scroll:
+            return
+        vbar = self._scroll.verticalScrollBar()
+        self._stick_bottom = value >= vbar.maximum() - 2
+
+    # ----- rendering -----------------------------------------------------
+    _USER_FG = _USER_ACCENT   # one source of truth for the accent colour
+
+    def _row_html(self, original, user, text, zebra, fixed=False):
+        bg = _ZEBRA_A if zebra else _ZEBRA_B
+        parts = []
+        if bool(self.cfg.SHOW_ORIGINAL) and original:
+            parts.append(
+                f'<p style="margin:0; padding:4px 8px 0 8px; background-color:{bg}; '
+                f'font-family:\'{self.cfg.FONT_FAMILY}\'; font-size:{max(8, int(self.cfg.FONT_SIZE) - 2)}pt; '
+                f'color:{_MUTED_FG};">{html.escape(original)}</p>')
+        prefix = (f'<b style="color:{self._USER_FG};">{html.escape(user)}: </b>'
+                  if user else "")
+        if fixed:   # corrected by the agent after it was first shown
+            prefix += f'<span style="color:{_USER_ACCENT};">&#9998; </span>'
+
+        parts.append(
+            f'<p style="margin:0; padding:2px 8px 6px 8px; background-color:{bg}; '
+            f'font-family:\'{self.cfg.FONT_FAMILY}\'; font-size:{int(self.cfg.FONT_SIZE)}pt; '
+            f'color:{_TEXT_FG};">{prefix}{html.escape(text)}</p>')
+        return "".join(parts)
+
+    def _make_row_label(self):
+        lbl = QLabel()
+        lbl.setTextFormat(Qt.RichText)
+        lbl.setWordWrap(True)
+        lbl.setContentsMargins(0, 0, 0, 0)
+        return lbl
+
+    def _render_row(self, event):
+        original = event.get("original", "")
+        user = event.get("user")
+        text = event.get("text", "")
+        zebra = (self._row_count % 2 == 0)
+        self._row_count += 1
+
+        lbl = self._make_row_label()
+        lbl.setText(self._row_html(original, user, text, zebra))
+        entry = {"widget": lbl, "original": original, "user": user, "text": text,
+                 "zebra": zebra, "id": event.get("id")}
+        self._list_layout.addWidget(lbl)
+        self._rows.append(entry)
+        self._trim()
+
+    # ----- GemiOppagentic: in-place fixes + agent trace ---------------------
+    def update_row(self, row_id, text, note=""):
+        """Thread-safe: replace a shown line's English (the agent fixed it)."""
+        self._updateSignal.emit(int(row_id), text, note or "")
+
+    def trace(self, row_id, kind, text):
+        """Thread-safe: one agent step for the trace window."""
+        self._traceSignal.emit(int(row_id or 0), kind, text)
+
+    def set_agent_stats(self, text):
+        self._agentStatsSignal.emit(text)
+
+    def _render_update(self, row_id, text, note):
+        for entry in self._rows:
+            if entry.get("id") == row_id:
+                entry["text"] = text
+                entry["widget"].setText(self._row_html(entry["original"], entry["user"], text,
+                                                       entry["zebra"], fixed=True))
+                entry["widget"].setToolTip(note)
+                break
+
+    def _ensure_trace_window(self):
+        if self._trace_win is None and bool(getattr(self.cfg, "SHOW_TRACE", False)):
+            self._trace_win = TraceWindow()
+            self._trace_win.show()
+        return self._trace_win
+
+    _TRACE_ICON = {"flag": "!", "tool": ">", "think": "?", "verify": "=", "fix": "✎",
+                   "keep": "✓", "learn": "+", "reject": "x", "time": "·", "error": "E"}
+
+    def _render_trace(self, row_id, kind, text):
+        win = self._ensure_trace_window()
+        if win is not None:
+            win.add(f"#{row_id:<4} {self._TRACE_ICON.get(kind, '-')} {kind:6s} {text}")
+
+    def _render_agent_stats(self, text):
+        win = self._ensure_trace_window()
+        if win is not None:
+            win.stats.setText(text)
+
+    def _trim(self):
+        while len(self._rows) > self.cfg.MAX_ROWS:
+            entry = self._rows.popleft()
+            self._list_layout.removeWidget(entry["widget"])
+            entry["widget"].deleteLater()
+
+    def _render_status(self, text, ok):
+        color = _MUTED_FG
+        if ok is True:
+            color = _OK_FG
+        elif ok is False:
+            color = _ERR_FG
+        self._status.setText(text)
+        self._status.setStyleSheet(f"color: {color}; font-size: 8pt;")
+
+    # ----- lifecycle -----------------------------------------------------
+    def on_close(self, callback):
+        self._on_close = callback
+
+    def closeEvent(self, event):
+        try:
+            self.cfg.set("WINDOW_GEOMETRY", self._geometry_string())
+            self.cfg.save()
+        except Exception:
+            pass
+        _user32.UnregisterHotKey(self._hwnd, 1)
+        if self._on_close:
+            try:
+                self._on_close()
+            except Exception:
+                pass
+        super().closeEvent(event)
+
+    def run(self):
+        return self.app.exec()

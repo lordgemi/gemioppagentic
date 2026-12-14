@@ -1,0 +1,474 @@
+[
+ {
+  "lang": "Korean",
+  "text": "ㅇㅇ",
+  "context": null,
+  "meaning": "yeah / yep",
+  "output": "yeah",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㄱㄱ",
+  "context": null,
+  "meaning": "go go / let's go",
+  "output": "let's go",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅈㅅ",
+  "context": null,
+  "meaning": "sorry (죄송)",
+  "output": "sorry",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅇㅋ",
+  "context": null,
+  "meaning": "ok",
+  "output": "ok",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㄱㅅ",
+  "context": null,
+  "meaning": "thanks (감사)",
+  "output": "thanks",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㄴㄴ",
+  "context": null,
+  "meaning": "no / nope",
+  "output": "nope",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅅㄱ",
+  "context": null,
+  "meaning": "take care / good work (수고)",
+  "output": "nice work",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅂㅂ",
+  "context": null,
+  "meaning": "bye bye",
+  "output": "bye",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅋㅋㅋ",
+  "context": null,
+  "meaning": "lol",
+  "output": "lol",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅠㅠ",
+  "context": null,
+  "meaning": "crying / sad face",
+  "output": "aw",
+  "seconds": 0.0
+ },
+ {
+  "lang": "Korean",
+  "text": "어그로 끌지마",
+  "context": null,
+  "meaning": "don't pull aggro / stop attention-seeking",
+  "output": "Don't pull aggro.",
+  "seconds": 7.815
+ },
+ {
+  "lang": "Korean",
+  "text": "렉 걸렸어",
+  "context": null,
+  "meaning": "I'm lagging",
+  "output": "I'm getting lag.",
+  "seconds": 0.174
+ },
+ {
+  "lang": "Korean",
+  "text": "팅겼어",
+  "context": null,
+  "meaning": "I got disconnected",
+  "output": "Got disconnected.",
+  "seconds": 1.353
+ },
+ {
+  "lang": "Korean",
+  "text": "고인물이네",
+  "context": null,
+  "meaning": "you're a hardcore veteran",
+  "output": "You're such a hardcore vet.",
+  "seconds": 0.188
+ },
+ {
+  "lang": "Korean",
+  "text": "뉴비임",
+  "context": null,
+  "meaning": "I'm a newbie",
+  "output": "I'm a newbie.",
+  "seconds": 0.172
+ },
+ {
+  "lang": "Korean",
+  "text": "핵쓰는거 아냐?",
+  "context": null,
+  "meaning": "isn't he using hacks/cheats?",
+  "output": "Aren't you hacking?",
+  "seconds": 0.169
+ },
+ {
+  "lang": "Korean",
+  "text": "딜 좀 넣어",
+  "context": null,
+  "meaning": "deal some damage",
+  "output": "Drop some damage.",
+  "seconds": 0.163
+ },
+ {
+  "lang": "Korean",
+  "text": "한판 더?",
+  "context": null,
+  "meaning": "one more round?",
+  "output": "One more round?",
+  "seconds": 0.155
+ },
+ {
+  "lang": "Korean",
+  "text": "방 팠어",
+  "context": null,
+  "meaning": "I made a room (game lobby)",
+  "output": "Left the lobby.",
+  "seconds": 0.145
+ },
+ {
+  "lang": "Korean",
+  "text": "클랜 들어올래?",
+  "context": null,
+  "meaning": "wanna join the clan?",
+  "output": "Want to join the clan?",
+  "seconds": 0.188
+ },
+ {
+  "lang": "Korean",
+  "text": "배고픔",
+  "context": null,
+  "meaning": "I'm hungry (noun-ending casual style)",
+  "output": "Hungry",
+  "seconds": 0.105
+ },
+ {
+  "lang": "Korean",
+  "text": "가야됨",
+  "context": null,
+  "meaning": "gotta go",
+  "output": "Got to go.",
+  "seconds": 0.134
+ },
+ {
+  "lang": "Korean",
+  "text": "잘한다",
+  "context": null,
+  "meaning": "nice / you're good",
+  "output": "Nice job.",
+  "seconds": 0.135
+ },
+ {
+  "lang": "Korean",
+  "text": "어디감?",
+  "context": null,
+  "meaning": "where'd you go?",
+  "output": "Where you headin'?",
+  "seconds": 0.166
+ },
+ {
+  "lang": "Korean",
+  "text": "나 지금 접속중",
+  "context": null,
+  "meaning": "I'm online right now",
+  "output": "I'm logged in right now.",
+  "seconds": 0.185
+ },
+ {
+  "lang": "Korean",
+  "text": "좀더어그로끌려고",
+  "context": null,
+  "meaning": "to pull more aggro / attention",
+  "output": "To pull more aggro.",
+  "seconds": 0.207
+ },
+ {
+  "lang": "Korean",
+  "text": "한국에 건즈 방송하는 유튜버가 있어요!",
+  "context": null,
+  "meaning": "there's a YouTuber in Korea who streams GunZ!",
+  "output": "There's a YouTuber streaming Guns in Korea!",
+  "seconds": 0.288
+ },
+ {
+  "lang": "Korean",
+  "text": "gemi다만듬?",
+  "context": null,
+  "meaning": "gemi, did you make them all?",
+  "output": "You finished making all the ships?",
+  "seconds": 0.194
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅇㅇ 이거 번역되는지 봐줘",
+  "context": null,
+  "meaning": "yeah, check whether this translates (asking YOU)",
+  "output": "Yeah, check if this translates.",
+  "seconds": 0.172
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅇㅇ그래가자",
+  "context": null,
+  "meaning": "yeah ok let's go",
+  "output": "Yeah, alright, let's go.",
+  "seconds": 0.163
+ },
+ {
+  "lang": "Korean",
+  "text": "ㅋㅋㅋ 진짜 웃겨",
+  "context": null,
+  "meaning": "lol so funny",
+  "output": "Lol, this is so funny.",
+  "seconds": 0.15
+ },
+ {
+  "lang": "Korean",
+  "text": "내전하실분계신가요",
+  "context": null,
+  "meaning": "anyone want to play an inhouse/private match?",
+  "output": "Anyone wanna play a scrim?",
+  "seconds": 0.195
+ },
+ {
+  "lang": "Korean",
+  "text": "맥콜도 가끔 먹으면 맛있잖음",
+  "context": null,
+  "meaning": "McCol (soda) tastes good once in a while, right",
+  "output": "McCol's actually pretty tasty if you grab some now and then.",
+  "seconds": 0.341
+ },
+ {
+  "lang": "Korean",
+  "text": "너라면 자주 먹어!?",
+  "context": null,
+  "meaning": "would YOU eat it often!?",
+  "output": "If it were you, you'd eat that a lot!?",
+  "seconds": 0.277
+ },
+ {
+  "lang": "Korean",
+  "text": "그거잘잡혀!?핑문제는없어!?",
+  "context": null,
+  "meaning": "does it hit/register well!? no ping problems!?",
+  "output": "That's registering well!? No ping issues!?",
+  "seconds": 0.241
+ },
+ {
+  "lang": "Korean",
+  "text": "또 또 죽었네",
+  "context": null,
+  "meaning": "died again, again",
+  "output": "Died again, again.",
+  "seconds": 0.189
+ },
+ {
+  "lang": "Korean",
+  "text": "못하네",
+  "context": null,
+  "meaning": "(he's/you're) bad at it",
+  "output": "Plays bad.",
+  "seconds": 0.167
+ },
+ {
+  "lang": "Korean",
+  "text": "별로 안 강함",
+  "context": "저 사람 어때?",
+  "meaning": "HE/they is not that strong (a person)",
+  "output": "Not really strong.",
+  "seconds": 0.228
+ },
+ {
+  "lang": "Korean",
+  "text": "별로 안 강함",
+  "context": "이 총 어때?",
+  "meaning": "IT is not that strong (the gun)",
+  "output": "Not really strong.",
+  "seconds": 0.224
+ },
+ {
+  "lang": "Korean",
+  "text": "방장님 오늘 몇시까지 방송해요?",
+  "context": null,
+  "meaning": "streamer, until what time are you streaming today?",
+  "output": "Lifeguard, till what time are you streaming today?",
+  "seconds": 0.302
+ },
+ {
+  "lang": "Korean",
+  "text": "별풍선 100개 쏩니다 ㅋㅋ",
+  "context": null,
+  "meaning": "sending 100 star balloons (SOOP donation) lol",
+  "output": "I'll drop 100 star balloons lol",
+  "seconds": 0.245
+ },
+ {
+  "lang": "Korean",
+  "text": "킹받네 진짜",
+  "context": null,
+  "meaning": "so infuriating / annoying, seriously",
+  "output": "I'm so pissed, fr.",
+  "seconds": 0.186
+ },
+ {
+  "lang": "Korean",
+  "text": "와 이걸 피하네",
+  "context": null,
+  "meaning": "wow, (they) dodged that",
+  "output": "Whoa, they're dodging this.",
+  "seconds": 0.226
+ },
+ {
+  "lang": "Korean",
+  "text": "다시보기 있어요?",
+  "context": null,
+  "meaning": "is there a VOD / replay?",
+  "output": "Do you have a replay?",
+  "seconds": 0.164
+ },
+ {
+  "lang": "Korean",
+  "text": "ㄹㅇ 개웃기네",
+  "context": null,
+  "meaning": "for real, so funny",
+  "output": "For real, that's hilarious.",
+  "seconds": 0.135
+ },
+ {
+  "lang": "Japanese",
+  "text": "初見です！よろしくお願いします",
+  "context": null,
+  "meaning": "first time here! nice to meet you",
+  "output": "First time seeing you! Nice to meet you!",
+  "seconds": 0.236
+ },
+ {
+  "lang": "Japanese",
+  "text": "今の上手すぎるwww",
+  "context": null,
+  "meaning": "that was way too good lol",
+  "output": "You're playing way too well right now lol",
+  "seconds": 0.224
+ },
+ {
+  "lang": "Japanese",
+  "text": "配信何時まで？",
+  "context": null,
+  "meaning": "until what time is the stream?",
+  "output": "How long will the stream run?",
+  "seconds": 0.198
+ },
+ {
+  "lang": "Japanese",
+  "text": "草",
+  "context": null,
+  "meaning": "lol (grass = laughing)",
+  "output": "Lol",
+  "seconds": 0.108
+ },
+ {
+  "lang": "Japanese",
+  "text": "それな",
+  "context": null,
+  "meaning": "right?/exactly/I know",
+  "output": "Right then.",
+  "seconds": 0.138
+ },
+ {
+  "lang": "Chinese",
+  "text": "主播好厉害",
+  "context": null,
+  "meaning": "the streamer is so good",
+  "output": "The streamer is so awesome!",
+  "seconds": 0.192
+ },
+ {
+  "lang": "Chinese",
+  "text": "哈哈哈笑死我了",
+  "context": null,
+  "meaning": "hahaha I'm dying laughing",
+  "output": "Hahaha, I'm dying laughing!",
+  "seconds": 0.196
+ },
+ {
+  "lang": "Chinese",
+  "text": "这把稳了",
+  "context": null,
+  "meaning": "this round is in the bag",
+  "output": "Got this locked down.",
+  "seconds": 0.15
+ },
+ {
+  "lang": "Chinese",
+  "text": "666",
+  "context": null,
+  "meaning": "nice / awesome (slang)",
+  "output": "666\n\nEnglish (casual, natural):",
+  "seconds": 0.238
+ },
+ {
+  "lang": "Spanish",
+  "text": "jajaja que buena jugada",
+  "context": null,
+  "meaning": "lol what a good play",
+  "output": "Haha, what a great play!",
+  "seconds": 0.165
+ },
+ {
+  "lang": "Spanish",
+  "text": "saludos desde mexico",
+  "context": null,
+  "meaning": "greetings from Mexico",
+  "output": "Greetings from Mexico",
+  "seconds": 0.137
+ },
+ {
+  "lang": "Spanish",
+  "text": "me saludas?",
+  "context": null,
+  "meaning": "can you give ME a shoutout?",
+  "output": "Give me a shoutout?",
+  "seconds": 0.235
+ },
+ {
+  "lang": "Portuguese",
+  "text": "kkkkk mano que isso",
+  "context": null,
+  "meaning": "lol bro what was that",
+  "output": "lmao bro, like this",
+  "seconds": 0.209
+ },
+ {
+  "lang": "Portuguese",
+  "text": "salve do brasil",
+  "context": null,
+  "meaning": "hi/shoutout from Brazil",
+  "output": "Hey from Brazil",
+  "seconds": 0.137
+ }
+]

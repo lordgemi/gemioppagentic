@@ -1,0 +1,226 @@
+{
+ "summary": {
+  "brain": "qwen3.5:2b",
+  "translator": "hy-mt2-fixed:7b",
+  "passed": 3,
+  "of": 10,
+  "glossary_when_needed": 0,
+  "avg_seconds": 0.73,
+  "avg_tool_calls": 1.0,
+  "median_seconds": 0.74,
+  "avg_turns": 1.0,
+  "fast": true
+ },
+ "results": [
+  {
+   "id": "subject_person",
+   "ok": true,
+   "final": [
+    "update",
+    "That guy just got me.",
+    "Subject is missing in Korean; 'it' should be 'that guy'."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.16,
+   "gen_s": 0.61,
+   "gen_tokens": 78,
+   "prompt_tokens": 741,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.8,
+   "log": [
+    "CALL update_line({\"english\": \"That guy just got me.\", \"corrected_source\": \"저 빨간 옷 입은 사람\", \"reason\": \"Subject is missing in Korean; 'it' should be 'that guy'.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subject_thing",
+   "ok": false,
+   "final": [
+    "update",
+    "They're not that strong.",
+    "Korean dropped the subject 'they'; need to add 'they' for clarity."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.61,
+   "gen_tokens": 77,
+   "prompt_tokens": 734,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.73,
+   "log": [
+    "CALL update_line({\"english\": \"They're not that strong.\", \"corrected_source\": \"별로 안 강함\", \"reason\": \"Korean dropped the subject 'they'; need to add 'they' for clarity.\"}) -> done"
+   ]
+  },
+  {
+   "id": "already_right",
+   "ok": true,
+   "final": [
+    "update",
+    "One more round?",
+    "short line, low model confidence"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.5,
+   "gen_tokens": 64,
+   "prompt_tokens": 726,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.63,
+   "log": [
+    "CALL update_line({\"english\": \"One more round?\", \"corrected_source\": \"한판 더?\", \"reason\": \"short line, low model confidence\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_jamo",
+   "ok": false,
+   "final": [
+    "update",
+    "oo let's go",
+    "OCR low confidence; Latin letters in Korean. Correct English is \"let's go\"."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.21,
+   "gen_s": 0.58,
+   "gen_tokens": 74,
+   "prompt_tokens": 764,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.81,
+   "log": [
+    "CALL update_line({\"english\": \"oo let's go\", \"corrected_source\": \"그래 가자\", \"reason\": \"OCR low confidence; Latin letters in Korean. Correct English is \\\"let's go\\\".\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_japanese",
+   "ok": false,
+   "final": [
+    "update",
+    "0 skilled www",
+    "OCR garbled. Corrected to \"0 skilled\" (0 is the character for 0/zero)."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.22,
+   "gen_s": 0.62,
+   "gen_tokens": 80,
+   "prompt_tokens": 782,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.87,
+   "log": [
+    "CALL update_line({\"english\": \"0 skilled www\", \"corrected_source\": \"今の上手すぎるwww\", \"reason\": \"OCR garbled. Corrected to \\\"0 skilled\\\" (0 is the character for 0/zero).\"}) -> done"
+   ]
+  },
+  {
+   "id": "spanish_ya",
+   "ok": false,
+   "final": [
+    "update",
+    "yes, but not yet",
+    "\"no todavia\" = yes, but not yet. \"ya\" is too short and ambiguous."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.6,
+   "gen_tokens": 77,
+   "prompt_tokens": 755,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.75,
+   "log": [
+    "CALL update_line({\"english\": \"yes, but not yet\", \"corrected_source\": \"ya\", \"reason\": \"\\\"no todavia\\\" = yes, but not yet. \\\"ya\\\" is too short and ambiguous.\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_kingbat",
+   "ok": false,
+   "final": [
+    "update",
+    "Man, that's insane.",
+    "King received is slang for 'I got killed'. Needs correction."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.16,
+   "gen_s": 0.57,
+   "gen_tokens": 73,
+   "prompt_tokens": 805,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 0.74,
+   "log": [
+    "CALL update_line({\"english\": \"Man, that's insane.\", \"corrected_source\": \"킹받네 진짜\", \"reason\": \"King received is slang for 'I got killed'. Needs correction.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ja_kusa",
+   "ok": false,
+   "final": [
+    "update",
+    "Dang.",
+    "\"草\" is a Japanese slang for \"no\" or \"not\"."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.54,
+   "gen_tokens": 69,
+   "prompt_tokens": 724,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.65,
+   "log": [
+    "CALL update_line({\"english\": \"Dang.\", \"corrected_source\": \"草\", \"reason\": \"\\\"草\\\" is a Japanese slang for \\\"no\\\" or \\\"not\\\".\"}) -> done"
+   ]
+  },
+  {
+   "id": "zh_wenle",
+   "ok": false,
+   "final": [
+    "update",
+    "Hold on tight.",
+    "idiom"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.46,
+   "gen_tokens": 59,
+   "prompt_tokens": 721,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.6,
+   "log": [
+    "CALL update_line({\"english\": \"Hold on tight.\", \"corrected_source\": \"这把稳了\", \"reason\": \"idiom\"}) -> done"
+   ]
+  },
+  {
+   "id": "english_gg",
+   "ok": true,
+   "final": [
+    "update",
+    "gg ez",
+    "\"gg\" = good game, \"ez\" = easy. Common gaming slang."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.58,
+   "gen_tokens": 73,
+   "prompt_tokens": 708,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.71,
+   "log": [
+    "CALL update_line({\"english\": \"gg ez\", \"corrected_source\": \"\\\"gg ez\\\"\", \"reason\": \"\\\"gg\\\" = good game, \\\"ez\\\" = easy. Common gaming slang.\"}) -> done"
+   ]
+  }
+ ]
+}

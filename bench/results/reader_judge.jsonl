@@ -1,0 +1,2 @@
+{"vlm": "qwen3.5_4b_x2.0", "judge": "qwen3.5:4b", "lines": 320, "disagreements": 119, "acc_vlm_alone": 0.9534, "acc_with_judge": 0.8988, "fixed": 5, "broke": 24, "judge_s": 0.262}
+{"vlm": "qwen3.5_4b_x2.0", "judge": "qwen3.5:4b", "image": true, "lines": 320, "disagreements": 119, "acc_vlm_alone": 0.9534, "acc_with_judge": 0.9577, "fixed": 7, "broke": 3, "judge_s": 0.408}

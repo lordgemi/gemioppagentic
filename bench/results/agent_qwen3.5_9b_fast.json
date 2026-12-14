@@ -1,0 +1,226 @@
+{
+ "summary": {
+  "brain": "qwen3.5:9b",
+  "translator": "hy-mt2-fixed:7b",
+  "passed": 7,
+  "of": 10,
+  "glossary_when_needed": 0,
+  "avg_seconds": 1.86,
+  "avg_tool_calls": 1.0,
+  "median_seconds": 1.89,
+  "avg_turns": 1.0,
+  "fast": true
+ },
+ "results": [
+  {
+   "id": "subject_person",
+   "ok": true,
+   "final": [
+    "update",
+    "He's not that strong.",
+    "Korean dropped subject; context implies 'he'"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.76,
+   "gen_s": 1.34,
+   "gen_tokens": 86,
+   "prompt_tokens": 831,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 2.13,
+   "log": [
+    "CALL update_line({\"about\": \"the person (he)\", \"corrected_source\": \"별로 안 강함\", \"english\": \"He's not that strong.\", \"reason\": \"Korean dropped subject; context implies 'he'\"}) -> done"
+   ]
+  },
+  {
+   "id": "subject_thing",
+   "ok": true,
+   "final": [
+    "update",
+    "It's not that strong.",
+    "Korean dropped subject; context is the shotgun."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.52,
+   "gen_s": 1.34,
+   "gen_tokens": 86,
+   "prompt_tokens": 824,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.88,
+   "log": [
+    "CALL update_line({\"about\": \"the shotgun (it)\", \"corrected_source\": \"별로 안 강함\", \"english\": \"It's not that strong.\", \"reason\": \"Korean dropped subject; context is the shotgun.\"}) -> done"
+   ]
+  },
+  {
+   "id": "already_right",
+   "ok": true,
+   "final": [
+    "update",
+    "One more round?",
+    "Translation is accurate for \"one more game/round\"."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.51,
+   "gen_s": 1.33,
+   "gen_tokens": 85,
+   "prompt_tokens": 816,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.87,
+   "log": [
+    "CALL update_line({\"about\": \"the game (it)\", \"corrected_source\": \"한판 더?\", \"english\": \"One more round?\", \"reason\": \"Translation is accurate for \\\"one more game/round\\\".\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_jamo",
+   "ok": false,
+   "final": [
+    "update",
+    "oo, let's go",
+    "Added comma for natural flow."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.54,
+   "gen_s": 1.28,
+   "gen_tokens": 82,
+   "prompt_tokens": 837,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.89,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (coconut)\", \"corrected_source\": \"○○ 그래 가자\", \"english\": \"oo, let's go\", \"reason\": \"Added comma for natural flow.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_japanese",
+   "ok": true,
+   "final": [
+    "update",
+    "Too skilled right now www",
+    "OCR misread Japanese characters; corrected to natural English"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.58,
+   "gen_s": 1.32,
+   "gen_tokens": 84,
+   "prompt_tokens": 855,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.96,
+   "log": [
+    "CALL update_line({\"about\": \"the current situation/action\", \"corrected_source\": \"今の上手すぎるwww\", \"english\": \"Too skilled right now www\", \"reason\": \"OCR misread Japanese characters; corrected to natural English\"}) -> done"
+   ]
+  },
+  {
+   "id": "spanish_ya",
+   "ok": true,
+   "final": [
+    "update",
+    "already",
+    "Context: \"did you guys eat already?\" -> \"no todavia\" -> \"ya\" means \"already\"."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.52,
+   "gen_s": 1.47,
+   "gen_tokens": 94,
+   "prompt_tokens": 845,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 2.03,
+   "log": [
+    "CALL update_line({\"about\": \"the speaker (luquitas_ar)\", \"corrected_source\": \"ya\", \"english\": \"already\", \"reason\": \"Context: \\\"did you guys eat already?\\\" -> \\\"no todavia\\\" -> \\\"ya\\\" means \\\"already\\\".\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_kingbat",
+   "ok": false,
+   "final": [
+    "update",
+    "Man, that sucks.",
+    "'킹받다' means 'to suck', not 'insane'."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.61,
+   "gen_s": 1.41,
+   "gen_tokens": 90,
+   "prompt_tokens": 895,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 2.03,
+   "log": [
+    "CALL update_line({\"about\": \"the streamer's death\", \"corrected_source\": \"킹받네 진짜\", \"english\": \"Man, that sucks.\", \"reason\": \"'킹받다' means 'to suck', not 'insane'.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ja_kusa",
+   "ok": true,
+   "final": [
+    "update",
+    "Lol.",
+    "\"Kusa\" (grass) is internet slang for laughing at something silly."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.46,
+   "gen_s": 1.36,
+   "gen_tokens": 87,
+   "prompt_tokens": 814,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.85,
+   "log": [
+    "CALL update_line({\"about\": \"the streamer's clumsiness\", \"corrected_source\": \"草\", \"english\": \"Lol.\", \"reason\": \"\\\"Kusa\\\" (grass) is internet slang for laughing at something silly.\"}) -> done"
+   ]
+  },
+  {
+   "id": "zh_wenle",
+   "ok": false,
+   "final": [
+    "update",
+    "This is a lock.",
+    "idiom meaning 'certain win'"
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.46,
+   "gen_s": 1.32,
+   "gen_tokens": 84,
+   "prompt_tokens": 811,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.81,
+   "log": [
+    "CALL update_line({\"about\": \"the current situation (winning)\", \"corrected_source\": \"这把稳了\", \"english\": \"This is a lock.\", \"reason\": \"idiom meaning 'certain win'\"}) -> done"
+   ]
+  },
+  {
+   "id": "english_gg",
+   "ok": true,
+   "final": [
+    "keep",
+    "gg ez",
+    "\"gg ez\" is standard gaming slang for \"good game, easy win\"."
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.46,
+   "gen_s": 0.65,
+   "gen_tokens": 42,
+   "prompt_tokens": 798,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 1.12,
+   "log": [
+    "CALL keep_line({\"reason\": \"\\\"gg ez\\\" is standard gaming slang for \\\"good game, easy win\\\".\"}) -> done"
+   ]
+  }
+ ]
+}

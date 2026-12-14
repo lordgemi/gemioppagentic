@@ -1,0 +1,1225 @@
+{
+ "summary": {
+  "brain": "qwen3.5:4b",
+  "translator": "hf.co/tencent/Hy-MT3-7B-GGUF:Q4_K_M",
+  "passed": 28,
+  "of": 54,
+  "unneeded_edits": 5,
+  "p90_seconds": 1.38,
+  "glossary_when_needed": 3,
+  "avg_seconds": 0.99,
+  "avg_tool_calls": 1.4,
+  "median_seconds": 0.83,
+  "avg_turns": 1.1,
+  "fast": true
+ },
+ "results": [
+  {
+   "id": "subj_person",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Not very strong.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.48,
+   "gen_tokens": 45,
+   "prompt_tokens": 655,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.82,
+   "log": [
+    "CALL update_line({\"about\": \"Korean slang correction\", \"english\": \"Not very strong.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_thing",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Not very strong.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.49,
+   "gen_tokens": 45,
+   "prompt_tokens": 648,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.79,
+   "log": [
+    "CALL update_line({\"about\": \"Korean slang correction\", \"english\": \"Not very strong.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_streamer_you",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "He can't do it.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.54,
+   "gen_tokens": 50,
+   "prompt_tokens": 651,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.83,
+   "log": [
+    "CALL update_line({\"about\": \"viewer comment on streamer's performance\", \"english\": \"He can't do it.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_me",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "I need to sleep because of the exam tomorrow.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.58,
+   "gen_tokens": 53,
+   "prompt_tokens": 655,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.87,
+   "log": [
+    "CALL update_line({\"about\": \"viewer message about sleeping for exam\", \"english\": \"I need to sleep because of the exam tomorrow.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_ja_they",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "The boss is too strong.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.52,
+   "gen_tokens": 48,
+   "prompt_tokens": 641,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.82,
+   "log": [
+    "CALL update_line({\"about\": \"The boss is too strong\", \"english\": \"The boss is too strong.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_zh_streamer",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Too weak.",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 1.02,
+   "gen_tokens": 94,
+   "prompt_tokens": 632,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.32,
+   "log": [
+    "CALL update_line({\"about\": \"too bad at a game\", \"english\": \"Too weak.\"}) -> done",
+    "CALL propose_glossary({\"term\": \"太菜了\", \"meaning\": \"Too weak / Not good enough\"}) -> noted"
+   ]
+  },
+  {
+   "id": "keep_onemore",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "One more round?",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.46,
+   "gen_tokens": 43,
+   "prompt_tokens": 641,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.75,
+   "log": [
+    "CALL update_line({\"about\": \"viewer comment\", \"english\": \"One more round?\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_es_greet",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Greetings from Mexico",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.46,
+   "gen_tokens": 43,
+   "prompt_tokens": 634,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.77,
+   "log": [
+    "CALL update_line({\"about\": \"Greetings from Mexico\", \"english\": \"Greetings from Mexico\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_fr_rank",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "What's your rank?",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.47,
+   "gen_tokens": 44,
+   "prompt_tokens": 636,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.79,
+   "log": [
+    "CALL update_line({\"about\": \"rank question\", \"english\": \"What's your rank?\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_ru_hi",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "keep",
+    "Hi from Moscow",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.16,
+   "gen_tokens": 15,
+   "prompt_tokens": 630,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.46,
+   "log": [
+    "CALL keep_line({}) -> done"
+   ]
+  },
+  {
+   "id": "keep_ja_eos",
+   "ok": true,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "Thank you for the stream! Great work today!",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.55,
+   "gen_tokens": 51,
+   "prompt_tokens": 649,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.87,
+   "log": [
+    "CALL update_line({\"about\": \"Japanese to English translation\", \"english\": \"Thank you for the stream! Great work today!\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_th_hi",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Hello from Thailand",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.47,
+   "gen_tokens": 44,
+   "prompt_tokens": 628,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.78,
+   "log": [
+    "CALL update_line({\"about\": \"greeting from Thailand\", \"english\": \"Hello from Thailand\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_de_time",
+   "ok": true,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "How long are you streaming?",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.5,
+   "gen_tokens": 46,
+   "prompt_tokens": 639,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.8,
+   "log": [
+    "CALL update_line({\"about\": \"streaming duration\", \"english\": \"How long are you streaming?\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_vi_hi",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Hi everyone from Vietnam",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.48,
+   "gen_tokens": 45,
+   "prompt_tokens": 635,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.78,
+   "log": [
+    "CALL update_line({\"about\": \"greeting from viewer\", \"english\": \"Hi everyone from Vietnam\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_jamo",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "oo, let's go",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.29,
+   "gen_s": 1.04,
+   "gen_tokens": 96,
+   "prompt_tokens": 661,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.38,
+   "log": [
+    "CALL update_line({\"about\": \"Korean slang \\\"let's go\\\"\", \"english\": \"oo, let's go\"}) -> done",
+    "CALL propose_glossary({\"term\": \"그래\", \"meaning\": \"let's go / okay\"}) -> noted"
+   ]
+  },
+  {
+   "id": "ocr_ja",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "now too skilled www",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.3,
+   "gen_s": 0.97,
+   "gen_tokens": 90,
+   "prompt_tokens": 667,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.32,
+   "log": [
+    "CALL update_line({\"about\": \"too skilled now\", \"english\": \"now too skilled www\"}) -> done",
+    "CALL propose_glossary({\"meaning\": \"very good at something\", \"term\": \"上手すぎる\"}) -> noted"
+   ]
+  },
+  {
+   "id": "ocr_ru_latin",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "привет из Москвы",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.32,
+   "gen_s": 0.49,
+   "gen_tokens": 46,
+   "prompt_tokens": 677,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.88,
+   "log": [
+    "CALL update_line({\"about\": \"greeting from Moscow\", \"english\": \"привет из Москвы\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_th",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Very talented",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.44,
+   "gen_tokens": 41,
+   "prompt_tokens": 665,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.77,
+   "log": [
+    "CALL update_line({\"about\": \"Thai compliment\", \"english\": \"Very talented\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_vi_marks",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "That's too much, bro!",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 1.05,
+   "gen_tokens": 97,
+   "prompt_tokens": 665,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.4,
+   "log": [
+    "CALL update_line({\"about\": \"Vietnamese slang correction\", \"english\": \"That's too much, bro!\"}) -> done",
+    "CALL propose_glossary({\"term\": \"đỉnh quá\", \"meaning\": \"That's too much / crazy\"}) -> noted"
+   ]
+  },
+  {
+   "id": "ocr_ar",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Kifaa",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.47,
+   "gen_tokens": 44,
+   "prompt_tokens": 664,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.82,
+   "log": [
+    "CALL update_line({\"about\": \"Arabic slang term\", \"english\": \"Kifaa\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_name",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Luquitas's words are correct",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.29,
+   "gen_s": 1.07,
+   "gen_tokens": 98,
+   "prompt_tokens": 682,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.41,
+   "log": [
+    "CALL update_line({\"about\": \"Luquitas is right\", \"english\": \"Luquitas's words are correct\"}) -> done",
+    "CALL propose_glossary({\"meaning\": \"Someone is right about something\", \"term\": \"말이 맞음\"}) -> noted"
+   ]
+  },
+  {
+   "id": "ocr_zh_trad",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "The streamer is so good",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.29,
+   "gen_s": 1.0,
+   "gen_tokens": 92,
+   "prompt_tokens": 636,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.3,
+   "log": [
+    "CALL update_line({\"about\": \"streamer's skill\", \"english\": \"The streamer is so good\"}) -> done",
+    "CALL propose_glossary({\"term\": \"實況主\", \"meaning\": \"streamer\"}) -> noted"
+   ]
+  },
+  {
+   "id": "amb_es_ya",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "no yet",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.29,
+   "gen_s": 0.44,
+   "gen_tokens": 41,
+   "prompt_tokens": 668,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.76,
+   "log": [
+    "CALL update_line({\"about\": \"not yet\", \"english\": \"no yet\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_pt_kkk",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "kkkkkkk",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.46,
+   "gen_tokens": 43,
+   "prompt_tokens": 659,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.76,
+   "log": [
+    "CALL update_line({\"about\": \"laughter sound\", \"english\": \"kkkkkkk\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_th_555",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "55555555",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.54,
+   "gen_tokens": 50,
+   "prompt_tokens": 662,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.86,
+   "log": [
+    "CALL update_line({\"about\": \"Thai for \\\"great\\\"\", \"english\": \"55555555\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_id_wkwk",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "keep",
+    "wkwkwk",
+    ""
+   ],
+   "glossary": true,
+   "turns": 2,
+   "prompt_s": 0.44,
+   "gen_s": 0.72,
+   "gen_tokens": 67,
+   "prompt_tokens": 1379,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.19,
+   "log": [
+    "CALL propose_glossary({\"term\": \"wkwkwk\", \"meaning\": \"LOL (Laughing out loud)\"}) -> noted",
+    "CALL keep_line({}) -> done"
+   ]
+  },
+  {
+   "id": "amb_fr_mdr",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "mdr",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 1.04,
+   "gen_tokens": 96,
+   "prompt_tokens": 642,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.36,
+   "log": [
+    "CALL update_line({\"about\": \"French slang for laughing\", \"english\": \"mdr\"}) -> done",
+    "CALL propose_glossary({\"term\": \"mdr\", \"meaning\": \"morts de rire (laughing to death)\"}) -> noted"
+   ]
+  },
+  {
+   "id": "amb_si",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "hello from Mexico",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.47,
+   "gen_tokens": 44,
+   "prompt_tokens": 651,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.79,
+   "log": [
+    "CALL update_line({\"about\": \"greeting from Mexico\", \"english\": \"hello from Mexico\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_no_english",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "no",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.43,
+   "gen_tokens": 40,
+   "prompt_tokens": 640,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.72,
+   "log": [
+    "CALL update_line({\"about\": \"viewer response\", \"english\": \"no\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_ok_keep",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "keep",
+    "ok",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.16,
+   "gen_tokens": 15,
+   "prompt_tokens": 633,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.45,
+   "log": [
+    "CALL keep_line({}) -> done"
+   ]
+  },
+  {
+   "id": "slang_kingbat",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Damn it",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.33,
+   "gen_s": 1.03,
+   "gen_tokens": 95,
+   "prompt_tokens": 698,
+   "glossary_expected": true,
+   "tool_calls": 2,
+   "seconds": 1.4,
+   "log": [
+    "CALL update_line({\"about\": \"Korean slang for \\\"damn\\\"\", \"english\": \"Damn it\"}) -> done",
+    "CALL propose_glossary({\"term\": \"킹받네\", \"meaning\": \"Damn it / That's insane\"}) -> noted"
+   ]
+  },
+  {
+   "id": "slang_kusa",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "lol",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.95,
+   "gen_tokens": 88,
+   "prompt_tokens": 667,
+   "glossary_expected": true,
+   "tool_calls": 2,
+   "seconds": 1.27,
+   "log": [
+    "CALL update_line({\"about\": \"Japanese slang for laughing\", \"english\": \"lol\"}) -> done",
+    "CALL propose_glossary({\"term\": \"草\", \"meaning\": \"laughing / lol\"}) -> noted"
+   ]
+  },
+  {
+   "id": "slang_wenle",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "This one's locked in.",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 1.03,
+   "gen_tokens": 95,
+   "prompt_tokens": 637,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.31,
+   "log": [
+    "CALL update_line({\"about\": \"This one is safe\", \"english\": \"This one's locked in.\"}) -> done",
+    "CALL propose_glossary({\"term\": \"稳了\", \"meaning\": \"Locked in / This is safe\"}) -> noted"
+   ]
+  },
+  {
+   "id": "slang_nmms",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "nmms what's up",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 1.09,
+   "gen_tokens": 100,
+   "prompt_tokens": 657,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 1.38,
+   "log": [
+    "CALL update_line({\"about\": \"slang for \\\"what happened\\\"\", \"english\": \"nmms what's up\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_helal",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "cheers",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 0.45,
+   "gen_tokens": 42,
+   "prompt_tokens": 634,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.75,
+   "log": [
+    "CALL update_line({\"about\": \"good luck wish\", \"english\": \"cheers\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_ehrenmann",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Honor man",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 0.47,
+   "gen_tokens": 44,
+   "prompt_tokens": 632,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.75,
+   "log": [
+    "CALL update_line({\"about\": \"streamer's name\", \"english\": \"Honor man\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_izi",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Izi rink",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 0.46,
+   "gen_tokens": 43,
+   "prompt_tokens": 636,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.75,
+   "log": [
+    "CALL update_line({\"about\": \"Izi skating\", \"english\": \"Izi rink\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_ga",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Too chicken lol",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 1.0,
+   "gen_tokens": 93,
+   "prompt_tokens": 636,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.28,
+   "log": [
+    "CALL update_line({\"about\": \"Too many chickens\", \"english\": \"Too chicken lol\"}) -> done",
+    "CALL propose_glossary({\"term\": \"chicken\", \"meaning\": \"Too many shots (Vietnamese slang)\"}) -> noted"
+   ]
+  },
+  {
+   "id": "slang_mabar",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Mabar, let's go play",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.99,
+   "gen_tokens": 92,
+   "prompt_tokens": 663,
+   "glossary_expected": true,
+   "tool_calls": 2,
+   "seconds": 1.29,
+   "log": [
+    "CALL update_line({\"about\": \"playing together\", \"english\": \"Mabar, let's go play\"}) -> done",
+    "CALL propose_glossary({\"meaning\": \"playing together in games\", \"term\": \"mabar\"}) -> noted"
+   ]
+  },
+  {
+   "id": "slang_lods",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Lods, please notice",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 1.08,
+   "gen_tokens": 100,
+   "prompt_tokens": 636,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.35,
+   "log": [
+    "CALL update_line({\"about\": \"Tagalog slang correction\", \"english\": \"Lods, please notice\"}) -> done",
+    "CALL propose_glossary({\"term\": \"lods\", \"meaning\": \"slang for \\\"please\\\" or \\\"I beg you\\\"\"}) -> noted"
+   ]
+  },
+  {
+   "id": "slang_crack",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "You're a crack",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 0.98,
+   "gen_tokens": 91,
+   "prompt_tokens": 633,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.26,
+   "log": [
+    "CALL update_line({\"about\": \"slang for skilled\", \"english\": \"You're a crack\"}) -> done",
+    "CALL propose_glossary({\"term\": \"crack\", \"meaning\": \"skilled or talented\"}) -> noted"
+   ]
+  },
+  {
+   "id": "slang_666",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "666",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.48,
+   "gen_tokens": 45,
+   "prompt_tokens": 657,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.77,
+   "log": [
+    "CALL update_line({\"about\": \"slang for amazing luck\", \"english\": \"666\"}) -> done"
+   ]
+  },
+  {
+   "id": "en_gg",
+   "ok": false,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "Nice job, easy.",
+    ""
+   ],
+   "glossary": true,
+   "turns": 3,
+   "prompt_s": 0.56,
+   "gen_s": 1.57,
+   "gen_tokens": 146,
+   "prompt_tokens": 2073,
+   "glossary_expected": false,
+   "tool_calls": 3,
+   "seconds": 2.37,
+   "log": [
+    "CALL propose_glossary({\"term\": \"gg ez\", \"meaning\": \"good game, easy\"}) -> noted",
+    "CALL retranslate({\"text\": \"gg ez\", \"source_lang\": \"en\", \"hint\": \"slang, gaming chat\"}) -> Nice job, easy.",
+    "CALL update_line({\"about\": \"gaming slang\", \"english\": \"Nice job, easy.\"}) -> done"
+   ]
+  },
+  {
+   "id": "en_kekw",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "KEKW KEKW",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.27,
+   "gen_s": 0.5,
+   "gen_tokens": 47,
+   "prompt_tokens": 634,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.8,
+   "log": [
+    "CALL update_line({\"about\": \"laughing at something funny\", \"english\": \"KEKW KEKW\"}) -> done"
+   ]
+  },
+  {
+   "id": "en_w",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "W streamer",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 0.47,
+   "gen_tokens": 44,
+   "prompt_tokens": 630,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.74,
+   "log": [
+    "CALL update_line({\"about\": \"streamer is watching\", \"english\": \"W streamer\"}) -> done"
+   ]
+  },
+  {
+   "id": "en_pog",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "POGGERS",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 1.02,
+   "gen_tokens": 93,
+   "prompt_tokens": 640,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.3,
+   "log": [
+    "CALL propose_glossary({\"term\": \"POGGERS\", \"meaning\": \"Great things / awesome moments\"}) -> noted",
+    "CALL update_line({\"about\": \"slang for great things\", \"english\": \"POGGERS\"}) -> done"
+   ]
+  },
+  {
+   "id": "reply_agree",
+   "ok": true,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "@luquitas_ar Yeah, Phase 2 is coming",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.32,
+   "gen_s": 0.57,
+   "gen_tokens": 52,
+   "prompt_tokens": 652,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.91,
+   "log": [
+    "CALL update_line({\"about\": \"game update notification\", \"english\": \"@luquitas_ar Yeah, Phase 2 is coming\"}) -> done"
+   ]
+  },
+  {
+   "id": "reply_me_too",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Me too",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.31,
+   "gen_s": 0.45,
+   "gen_tokens": 41,
+   "prompt_tokens": 633,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.77,
+   "log": [
+    "CALL update_line({\"about\": \"viewer comment\", \"english\": \"Me too\"}) -> done"
+   ]
+  },
+  {
+   "id": "reply_ja_sorena",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "That's it.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.3,
+   "gen_s": 0.53,
+   "gen_tokens": 49,
+   "prompt_tokens": 637,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.84,
+   "log": [
+    "CALL update_line({\"about\": \"That's it / that's the one\", \"english\": \"That's it.\"}) -> done"
+   ]
+  },
+  {
+   "id": "reply_ko_nado",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Yeah, me too",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 0.48,
+   "gen_tokens": 45,
+   "prompt_tokens": 637,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.79,
+   "log": [
+    "CALL update_line({\"about\": \"Korean slang correction\", \"english\": \"Yeah, me too\"}) -> done"
+   ]
+  },
+  {
+   "id": "chat_reply",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "How late are you streaming?",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.29,
+   "gen_s": 0.51,
+   "gen_tokens": 47,
+   "prompt_tokens": 652,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.83,
+   "log": [
+    "CALL update_line({\"about\": \"stream end time inquiry\", \"english\": \"How late are you streaming?\"}) -> done"
+   ]
+  },
+  {
+   "id": "chat_reply_zh",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "The streamer is amazing!",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.27,
+   "gen_s": 0.52,
+   "gen_tokens": 48,
+   "prompt_tokens": 631,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.8,
+   "log": [
+    "CALL update_line({\"about\": \"viewer complimenting streamer\", \"english\": \"The streamer is amazing!\"}) -> done"
+   ]
+  },
+  {
+   "id": "mixed_ko_en",
+   "ok": true,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "This play was clutch",
+    ""
+   ],
+   "glossary": true,
+   "turns": 1,
+   "prompt_s": 0.28,
+   "gen_s": 1.02,
+   "gen_tokens": 94,
+   "prompt_tokens": 642,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 1.32,
+   "log": [
+    "CALL update_line({\"about\": \"This play was clutch\", \"english\": \"This play was clutch\"}) -> done",
+    "CALL propose_glossary({\"term\": \"clutch\", \"meaning\": \"Winning a difficult situation or game\"}) -> noted"
+   ]
+  },
+  {
+   "id": "mixed_tag_en",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Wow, you're so skilled!",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.26,
+   "gen_s": 0.53,
+   "gen_tokens": 49,
+   "prompt_tokens": 638,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.82,
+   "log": [
+    "CALL update_line({\"about\": \"praising someone's skill\", \"english\": \"Wow, you're so skilled!\"}) -> done"
+   ]
+  }
+ ]
+}

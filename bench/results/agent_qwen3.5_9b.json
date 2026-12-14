@@ -1,0 +1,211 @@
+{
+ "summary": {
+  "brain": "qwen3.5:9b",
+  "translator": "hy-mt2-fixed:7b",
+  "passed": 8,
+  "of": 10,
+  "glossary_when_needed": 1,
+  "avg_seconds": 11.73,
+  "avg_tool_calls": 4.7
+ },
+ "results": [
+  {
+   "id": "subject_person",
+   "ok": false,
+   "final": [
+    "update",
+    "Not that strong.",
+    "Dropping the subject makes it more natural for chat; Korean often omits subjects and this is a casual comment about someone's strength"
+   ],
+   "glossary": false,
+   "glossary_expected": false,
+   "tool_calls": 6,
+   "seconds": 9.78,
+   "log": [
+    "CALL get_chat({\"count\": 10}) -> blond: 저 사람 방금 나 이김\nSyud0: 누구?\nblond: 저 빨간 옷 입은 사람",
+    "CALL search_session({\"term\": \"강함\"}) -> No earlier lines with that term.",
+    "CALL get_chat({\"count\": 10}) -> blond: 저 사람 방금 나 이김\nSyud0: 누구?\nblond: 저 빨간 옷 입은 사람",
+    "CALL viewer_profile({\"name\": \"blond\"}) -> No history for this viewer.",
+    "CALL search_session({\"term\": \"strong\"}) -> No earlier lines with that term.",
+    "CALL update_line({\"english\": \"Not that strong.\", \"reason\": \"Dropping the subject makes it more natural for chat; Korean often omits subjects and this is a casual comment about someone's strength\"}) -> done"
+   ]
+  },
+  {
+   "id": "subject_thing",
+   "ok": true,
+   "final": [
+    "update",
+    "It's not that strong.",
+    "Korean dropped the subject; in chat context about a weapon, \"it\" is more natural than \"they\""
+   ],
+   "glossary": false,
+   "glossary_expected": false,
+   "tool_calls": 5,
+   "seconds": 7.77,
+   "log": [
+    "CALL get_chat({\"count\": 15}) -> blond: 이 총 써봤어?\nblond: 새로 나온 샷건",
+    "CALL search_session({\"term\": \"강함\"}) -> No earlier lines with that term.",
+    "CALL viewer_profile({\"name\": \"Syud0\"}) -> No history for this viewer.",
+    "CALL get_chat({\"count\": 5}) -> blond: 이 총 써봤어?\nblond: 새로 나온 샷건",
+    "CALL update_line({\"english\": \"It's not that strong.\", \"corrected_source\": \"별로 안 강함\", \"reason\": \"Korean dropped the subject; in chat context about a weapon, \\\"it\\\" is more natural than \\\"they\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "already_right",
+   "ok": true,
+   "final": [
+    "keep",
+    "One more round?",
+    "Translation is accurate for gaming context; \"한판 더?\" means asking for another game/round. Chat context supports this interpretation."
+   ],
+   "glossary": true,
+   "glossary_expected": false,
+   "tool_calls": 5,
+   "seconds": 6.21,
+   "log": [
+    "CALL get_chat({\"count\": 10}) -> Klipord: 아 아깝다\nZorvax: ㅋㅋ",
+    "CALL search_session({\"term\": \"한판 더\"}) -> No earlier lines with that term.",
+    "CALL viewer_profile({\"name\": \"Klipord\"}) -> No history for this viewer.",
+    "CALL propose_glossary({\"term\": \"한판 더\", \"meaning\": \"one more game/round (gaming slang)\"}) -> noted",
+    "CALL keep_line({\"reason\": \"Translation is accurate for gaming context; \\\"한판 더?\\\" means asking for another game/round. Chat context supports this interpretation.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_jamo",
+   "ok": false,
+   "final": [
+    "update",
+    "oo okay, let's go",
+    "The Korean '그래' means 'okay', which was missing in the translation."
+   ],
+   "glossary": false,
+   "glossary_expected": false,
+   "tool_calls": 3,
+   "seconds": 6.64,
+   "log": [
+    "CALL get_chat({\"count\": 5}) -> Syud0: 내전 갈 사람?",
+    "CALL search_session({\"term\": \"가자\"}) -> No earlier lines with that term.",
+    "CALL update_line({\"english\": \"oo okay, let's go\", \"reason\": \"The Korean '그래' means 'okay', which was missing in the translation.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_japanese",
+   "ok": true,
+   "final": [
+    "update",
+    "So skilled right now www",
+    "OCR was garbled; correct Japanese text is 今の上手すぎるwww meaning \"so skilled right now\""
+   ],
+   "glossary": false,
+   "glossary_expected": false,
+   "tool_calls": 2,
+   "seconds": 4.63,
+   "log": [
+    "CALL viewer_profile({\"name\": \"Hikari_jp\"}) -> No history for this viewer.",
+    "CALL update_line({\"english\": \"So skilled right now www\", \"corrected_source\": \"今の上手すぎるwww\", \"reason\": \"OCR was garbled; correct Japanese text is 今の上手すぎるwww meaning \\\"so skilled right now\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "spanish_ya",
+   "ok": true,
+   "final": [
+    "update",
+    "already",
+    "Spanish word 'ya' should be translated to English as 'already', not kept as is. Viewer is Spanish-speaking."
+   ],
+   "glossary": false,
+   "glossary_expected": false,
+   "tool_calls": 7,
+   "seconds": 58.25,
+   "log": [
+    "CALL viewer_profile({\"name\": \"luquitas_ar\"}) -> Spanish (14 of 14 messages). Recent: 'el boss tiene 2 fases', 'no todavia', 'que buena jugada'",
+    "CALL search_session({\"term\": \"ya\"}) -> No earlier lines with that term.",
+    "CALL get_chat({\"count\": 5}) -> (streamer said on stream: did you guys eat already?)\nluquitas_ar: no todavia",
+    "CALL retranslate({\"text\": \"ya\", \"source_lang\": \"es\", \"hint\": \"Spanish word meaning already or yet\"}) -> Yeah.",
+    "CALL get_chat({\"count\": 10}) -> (streamer said on stream: did you guys eat already?)\nluquitas_ar: no todavia",
+    "CALL retranslate({\"text\": \"ya\", \"source_lang\": \"es\", \"hint\": \"Spanish word, viewer is Spanish-speaking, streamer asked about eating already\"}) -> Yeah.",
+    "TEXT The retranslate keeps giving \"Yeah.\" which seems wrong for the Spanish word \"ya\". Let me think about this more carefully.\n\nActually, I realize I might be overcomplicating this. The issue is that the translator detected the language as \"unknown\" because \"ya\" is too short, and it showed \"ya\" as Englis",
+    "CALL update_line({\"english\": \"already\", \"corrected_source\": \"ya\", \"reason\": \"Spanish word 'ya' should be translated to English as 'already', not kept as is. Viewer is Spanish-speaking.\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_kingbat",
+   "ok": true,
+   "final": [
+    "update",
+    "Man, that's so annoying.",
+    "'킹받다' is Korean slang for being annoyed/frustrated (like 'f***ing annoying'), not 'insane'. The previous translations were incorrect."
+   ],
+   "glossary": true,
+   "glossary_expected": true,
+   "tool_calls": 5,
+   "seconds": 5.42,
+   "log": [
+    "CALL search_session({\"term\": \"킹받네\"}) -> 치킨러버: 킹받네 ㅋㅋ  (right after the streamer fell off the map)\n새벽감성: 아 킹받아  (when the boss one-shot the streamer)\n고양이짱: 킹받네 진짜  (now: streamer died to a trap)",
+    "CALL viewer_profile({\"name\": \"고양이짱\"}) -> No history for this viewer.",
+    "CALL search_session({\"term\": \"킹받다\"}) -> 치킨러버: 킹받네 ㅋㅋ  (right after the streamer fell off the map)\n새벽감성: 아 킹받아  (when the boss one-shot the streamer)\n고양이짱: 킹받네 진짜  (now: streamer died to a trap)",
+    "CALL propose_glossary({\"term\": \"킹받다\", \"meaning\": \"to be annoyed/frustrated/angry (like \\\"f***ing annoying\\\")\"}) -> noted",
+    "CALL update_line({\"english\": \"Man, that's so annoying.\", \"corrected_source\": \"킹받네 진짜\", \"reason\": \"'킹받다' is Korean slang for being annoyed/frustrated (like 'f***ing annoying'), not 'insane'. The previous translations were incorrect.\"}) -> done"
+   ]
+  },
+  {
+   "id": "ja_kusa",
+   "ok": true,
+   "final": [
+    "update",
+    "lol",
+    "草 (kusa) is Japanese internet slang for \"lol\" or laughing at something funny, not \"Dang.\""
+   ],
+   "glossary": false,
+   "glossary_expected": false,
+   "tool_calls": 5,
+   "seconds": 6.27,
+   "log": [
+    "CALL get_chat({\"count\": 15}) -> (streamer tripped over nothing)\nHikari_jp: www",
+    "CALL search_session({\"term\": \"草\"}) -> No earlier lines with that term.",
+    "CALL viewer_profile({\"name\": \"mochi_mochi\"}) -> No history for this viewer.",
+    "CALL search_session({\"term\": \"lol\"}) -> No earlier lines with that term.",
+    "CALL update_line({\"english\": \"lol\", \"corrected_source\": \"草\", \"reason\": \"草 (kusa) is Japanese internet slang for \\\"lol\\\" or laughing at something funny, not \\\"Dang.\\\"\"}) -> done"
+   ]
+  },
+  {
+   "id": "zh_wenle",
+   "ok": true,
+   "final": [
+    "update",
+    "This round's ours.",
+    "\"这把稳了\" means \"this round is won/certain\" in gaming context, not \"hold on tight\". The streamer has a 3-kill lead in the final round, confirming this interpretation."
+   ],
+   "glossary": true,
+   "glossary_expected": false,
+   "tool_calls": 5,
+   "seconds": 7.87,
+   "log": [
+    "CALL get_chat({\"count\": 10}) -> (streamer is 3 kills ahead in the final round)",
+    "CALL search_session({\"term\": \"这把稳了\"}) -> No earlier lines with that term.",
+    "CALL viewer_profile({\"name\": \"pedrinhoBR\"}) -> No history for this viewer.",
+    "CALL update_line({\"english\": \"This round's ours.\", \"corrected_source\": \"这把稳了\", \"reason\": \"\\\"这把稳了\\\" means \\\"this round is won/certain\\\" in gaming context, not \\\"hold on tight\\\". The streamer has a 3-kill lead in the final round, confirming this interpretation.\"}) -> done",
+    "CALL propose_glossary({\"term\": \"这把稳了\", \"meaning\": \"This round is won/certain (gaming slang for having a guaranteed win)\"}) -> noted"
+   ]
+  },
+  {
+   "id": "english_gg",
+   "ok": true,
+   "final": [
+    "update",
+    "gg ez",
+    "This is correct gaming slang for \"good game easy\" - common chat terminology"
+   ],
+   "glossary": false,
+   "glossary_expected": false,
+   "tool_calls": 4,
+   "seconds": 4.46,
+   "log": [
+    "CALL viewer_profile({\"name\": \"danny_mx\"}) -> No history for this viewer.",
+    "CALL get_chat({\"count\": 10}) -> (round just ended)",
+    "CALL search_session({\"term\": \"gg ez\"}) -> No earlier lines with that term.",
+    "CALL update_line({\"english\": \"gg ez\", \"reason\": \"This is correct gaming slang for \\\"good game easy\\\" - common chat terminology\"}) -> done"
+   ]
+  }
+ ]
+}

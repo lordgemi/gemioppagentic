@@ -1,0 +1,63 @@
+# GemiOppagentic
+
+An agentic, fully local live-chat translator for watching foreign streams
+(Twitch, SOOP, or any site): drag a box over the chat and every message, in
+any language, appears in English next to it. Everything runs on your own GPU
+through [Ollama](https://ollama.com); nothing is sent to the cloud.
+
+What makes it agentic: after a line is shown, an editor agent looks at the
+lines with a warning sign (misread text, untranslated slang, a guessed
+subject, a reply-shaped answer), investigates with tools (more chat, the
+viewer's history, a closer look at the pixels, the translator with a hint),
+checks its own answer by translating it back, and fixes the line in place
+(marked ✎). New slang it learns is tested on earlier chat and kept only if it
+makes translations better. An "agent trace" window shows every step live.
+
+## Install (Windows 10/11, NVIDIA or AMD GPU with 8 GB+ VRAM, 16 GB recommended)
+
+Open PowerShell and run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/lordgemi/gemioppagentic/main/install.ps1 | iex"
+```
+
+Or download this repository as a zip, unpack it, and double-click `install.bat`.
+
+The installer needs nothing pre-installed except an up-to-date GPU driver. It:
+
+1. downloads GemiOppagentic to `%LOCALAPPDATA%\GemiOppagentic`
+2. uses Python 3.11 if you have it, otherwise puts a private copy in the app folder
+3. installs the Python packages (exact tested versions, about 1.5 GB)
+4. installs Ollama, turns on its speed settings (flash attention, 3 parallel
+   slots) and downloads the models (about 16 GB)
+5. adds Desktop and Start Menu shortcuts
+
+Re-running it repairs or updates an install; your settings and learned
+glossaries are kept.
+
+## Use
+
+Start **GemiOppagentic**, click the gear, choose "Select chat region…" and drag
+a box around the stream's chat. Lines appear about half a second after they
+show up in chat. Fixed lines are marked ✎ (hover to see why).
+
+Options are in `config.py` (copy any of them into `settings.json` to override):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `GAMING_MODE` | `False` | smaller translator (Hy-MT3 1.8B, ~5.4 GB VRAM total instead of ~8.9 GB) |
+| `CHANNEL` | `"default"` | whose stream: learned slang is kept per channel |
+| `SHOW_TRACE` | `True` | the agent trace window |
+| `PADDLE_SECOND_OPINION` | `False` | also read lines with PaddleOCR; disagreement flags the line |
+| `PIPELINE` | `"agentic"` | `"classic"` = the original GemiOppa OCR path |
+
+## Models (picked by bake-off, December 2026)
+
+| Role | Model | Result on our tests |
+|---|---|---|
+| Reader (every line, any script) | `qwen3.5:4b`, 2x-zoomed line crop | 95% of message text, 19 languages |
+| Translator | Hy-MT3 7B (`hf.co/tencent/Hy-MT3-7B-GGUF:Q4_K_M`) | 80% on 104 chat lines |
+| Agent | `qwen3.5:4b` + slang dictionary | 53/54 editing scenarios |
+
+Details, measurements and the design are in [AGENTIC_PLAN.md](AGENTIC_PLAN.md);
+the test scripts are in `bench/`.

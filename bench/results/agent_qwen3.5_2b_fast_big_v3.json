@@ -1,0 +1,1206 @@
+{
+ "summary": {
+  "brain": "qwen3.5:2b",
+  "translator": "hf.co/tencent/Hy-MT3-7B-GGUF:Q4_K_M",
+  "passed": 20,
+  "of": 54,
+  "unneeded_edits": 6,
+  "p90_seconds": 0.53,
+  "glossary_when_needed": 0,
+  "avg_seconds": 0.5,
+  "avg_tool_calls": 1.0,
+  "median_seconds": 0.49,
+  "avg_turns": 1.0,
+  "fast": true
+ },
+ "results": [
+  {
+   "id": "subj_person",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "That guy in red.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.19,
+   "gen_s": 0.35,
+   "gen_tokens": 45,
+   "prompt_tokens": 655,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.71,
+   "log": [
+    "CALL update_line({\"about\": \"red clothes person\", \"english\": \"That guy in red.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_thing",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "They're not that strong.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.35,
+   "gen_tokens": 45,
+   "prompt_tokens": 648,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.52,
+   "log": [
+    "CALL update_line({\"about\": \"camera gear\", \"english\": \"They're not that strong.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_streamer_you",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "He's really bad at it.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.37,
+   "gen_tokens": 47,
+   "prompt_tokens": 651,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.52,
+   "log": [
+    "CALL update_line({\"about\": \"bad at it\", \"english\": \"He's really bad at it.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_me",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "You have to sleep because of the exam tomorrow.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.45,
+   "gen_tokens": 57,
+   "prompt_tokens": 655,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.62,
+   "log": [
+    "CALL update_line({\"about\": \"You have to sleep because of the exam tomorrow.\", \"english\": \"You have to sleep because of the exam tomorrow.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_ja_they",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "I'm too strong.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.36,
+   "gen_tokens": 46,
+   "prompt_tokens": 641,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.51,
+   "log": [
+    "CALL update_line({\"about\": \"I'm too strong\", \"english\": \"I'm too strong.\"}) -> done"
+   ]
+  },
+  {
+   "id": "subj_zh_streamer",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Too vegetable.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.34,
+   "gen_tokens": 43,
+   "prompt_tokens": 632,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.5,
+   "log": [
+    "CALL update_line({\"about\": \"viewer's comment\", \"english\": \"Too vegetable.\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_onemore",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "One more round?",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.35,
+   "gen_tokens": 45,
+   "prompt_tokens": 641,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.51,
+   "log": [
+    "CALL update_line({\"about\": \"One more round?\", \"english\": \"One more round?\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_es_greet",
+   "ok": true,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "saludos desde mexico",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.34,
+   "gen_tokens": 44,
+   "prompt_tokens": 634,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.51,
+   "log": [
+    "CALL update_line({\"about\": \"Greetings from Mexico\", \"english\": \"saludos desde mexico\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_fr_rank",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "What's your rank?",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.33,
+   "gen_tokens": 43,
+   "prompt_tokens": 636,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.49,
+   "log": [
+    "CALL update_line({\"about\": \"rank\", \"english\": \"What's your rank?\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_ru_hi",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Hi from Moscow",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.32,
+   "gen_tokens": 41,
+   "prompt_tokens": 630,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.45,
+   "log": [
+    "CALL update_line({\"about\": \"viewer\", \"english\": \"Hi from Moscow\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_ja_eos",
+   "ok": true,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "Thanks for the stream!",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.34,
+   "gen_tokens": 44,
+   "prompt_tokens": 649,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.49,
+   "log": [
+    "CALL update_line({\"about\": \"Goodbye\", \"english\": \"Thanks for the stream!\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_th_hi",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Hello from Thailand",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.33,
+   "gen_tokens": 42,
+   "prompt_tokens": 628,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.47,
+   "log": [
+    "CALL update_line({\"about\": \"Thai origin\", \"english\": \"Hello from Thailand\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_de_time",
+   "ok": true,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "How long are you streaming?",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.35,
+   "gen_tokens": 45,
+   "prompt_tokens": 639,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.5,
+   "log": [
+    "CALL update_line({\"about\": \"stream duration\", \"english\": \"How long are you streaming?\"}) -> done"
+   ]
+  },
+  {
+   "id": "keep_vi_hi",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Hi everyone from Vietnam",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.34,
+   "gen_tokens": 43,
+   "prompt_tokens": 635,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.5,
+   "log": [
+    "CALL update_line({\"about\": \"Vietnam\", \"english\": \"Hi everyone from Vietnam\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_jamo",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "oo let's go",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.34,
+   "gen_tokens": 43,
+   "prompt_tokens": 662,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.51,
+   "log": [
+    "CALL update_line({\"about\": \"viewer coconut\", \"english\": \"oo let's go\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_ja",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "0 skilled",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.32,
+   "gen_tokens": 41,
+   "prompt_tokens": 667,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.5,
+   "log": [
+    "CALL update_line({\"about\": \"0 skilled\", \"english\": \"0 skilled\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_ru_latin",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Привет из Москвы",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.34,
+   "gen_tokens": 44,
+   "prompt_tokens": 677,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.54,
+   "log": [
+    "CALL update_line({\"about\": \"from Moscow\", \"english\": \"Привет из Москвы\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_th",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "very good",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.34,
+   "gen_tokens": 44,
+   "prompt_tokens": 665,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.49,
+   "log": [
+    "CALL update_line({\"about\": \"Thai read by Latin recognizer\", \"english\": \"very good\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_vi_marks",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Dinh is too much",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.37,
+   "gen_tokens": 47,
+   "prompt_tokens": 665,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.53,
+   "log": [
+    "CALL update_line({\"about\": \"Dinh is too much\", \"english\": \"Dinh is too much\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_ar",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "LGS",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.32,
+   "gen_tokens": 41,
+   "prompt_tokens": 664,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.48,
+   "log": [
+    "CALL update_line({\"about\": \"LGS\", \"english\": \"LGS\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_name",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "luquitas's words are correct",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.13,
+   "gen_s": 0.4,
+   "gen_tokens": 51,
+   "prompt_tokens": 683,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.57,
+   "log": [
+    "CALL update_line({\"about\": \"luquitas's words are correct\", \"english\": \"luquitas's words are correct\"}) -> done"
+   ]
+  },
+  {
+   "id": "ocr_zh_trad",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "The live host is very strong",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.36,
+   "gen_tokens": 46,
+   "prompt_tokens": 636,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.51,
+   "log": [
+    "CALL update_line({\"about\": \"viewer's comment\", \"english\": \"The live host is very strong\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_es_ya",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "no yet",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.31,
+   "gen_tokens": 40,
+   "prompt_tokens": 668,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.47,
+   "log": [
+    "CALL update_line({\"about\": \"Spanish\", \"english\": \"no yet\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_pt_kkk",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "pedrinhoBR",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.35,
+   "gen_tokens": 45,
+   "prompt_tokens": 659,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.48,
+   "log": [
+    "CALL update_line({\"about\": \"viewer fell off ladder\", \"english\": \"pedrinhoBR\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_th_555",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "55555555",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.38,
+   "gen_tokens": 48,
+   "prompt_tokens": 662,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.52,
+   "log": [
+    "CALL update_line({\"about\": \"Thai language proficiency\", \"english\": \"55555555\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_id_wkwk",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "wkwkwk",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.34,
+   "gen_tokens": 44,
+   "prompt_tokens": 656,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.47,
+   "log": [
+    "CALL update_line({\"about\": \"streamer scared\", \"english\": \"wkwkwk\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_fr_mdr",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "madr",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.32,
+   "gen_tokens": 41,
+   "prompt_tokens": 642,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.46,
+   "log": [
+    "CALL update_line({\"about\": \"French translation\", \"english\": \"madr\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_si",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Saludos desde México",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.35,
+   "gen_tokens": 44,
+   "prompt_tokens": 651,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.48,
+   "log": [
+    "CALL update_line({\"about\": \"Greetings from Mexico\", \"english\": \"Saludos desde México\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_no_english",
+   "ok": false,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "have you guys played this game?",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.36,
+   "gen_tokens": 45,
+   "prompt_tokens": 640,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.51,
+   "log": [
+    "CALL update_line({\"about\": \"English\", \"english\": \"have you guys played this game?\"}) -> done"
+   ]
+  },
+  {
+   "id": "amb_ok_keep",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "ok",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.34,
+   "gen_tokens": 43,
+   "prompt_tokens": 633,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.49,
+   "log": [
+    "CALL update_line({\"about\": \"Zorvax viewer\", \"english\": \"ok\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_kingbat",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Man, that's insane.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.14,
+   "gen_s": 0.34,
+   "gen_tokens": 44,
+   "prompt_tokens": 698,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 0.53,
+   "log": [
+    "CALL update_line({\"about\": \"King\", \"english\": \"Man, that's insane.\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_kusa",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Grass",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.31,
+   "gen_tokens": 40,
+   "prompt_tokens": 667,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 0.45,
+   "log": [
+    "CALL update_line({\"about\": \"grass\", \"english\": \"Grass\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_wenle",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Hold on tight.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.33,
+   "gen_tokens": 42,
+   "prompt_tokens": 637,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.47,
+   "log": [
+    "CALL update_line({\"about\": \"confidence\", \"english\": \"Hold on tight.\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_nmms",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "nmms what happened",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.34,
+   "gen_tokens": 44,
+   "prompt_tokens": 657,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 0.48,
+   "log": [
+    "CALL update_line({\"about\": \"What happened?\", \"english\": \"nmms what happened\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_helal",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Hello",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.32,
+   "gen_tokens": 41,
+   "prompt_tokens": 634,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.43,
+   "log": [
+    "CALL update_line({\"about\": \"viewer's greeting\", \"english\": \"Hello\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_ehrenmann",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Man of Honor",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.34,
+   "gen_tokens": 43,
+   "prompt_tokens": 632,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.48,
+   "log": [
+    "CALL update_line({\"about\": \"Ehrenmann\", \"english\": \"Man of Honor\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_izi",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Izi rink",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.33,
+   "gen_tokens": 42,
+   "prompt_tokens": 636,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.46,
+   "log": [
+    "CALL update_line({\"about\": \"ice skating\", \"english\": \"Izi rink\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_ga",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Too chicken lol",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.34,
+   "gen_tokens": 43,
+   "prompt_tokens": 636,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.48,
+   "log": [
+    "CALL update_line({\"about\": \"missed shots\", \"english\": \"Too chicken lol\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_mabar",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Mabar let's go bang",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.35,
+   "gen_tokens": 45,
+   "prompt_tokens": 663,
+   "glossary_expected": true,
+   "tool_calls": 1,
+   "seconds": 0.48,
+   "log": [
+    "CALL update_line({\"about\": \"community games\", \"english\": \"Mabar let's go bang\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_lods",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Lods, please notice",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.37,
+   "gen_tokens": 47,
+   "prompt_tokens": 636,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.5,
+   "log": [
+    "CALL update_line({\"about\": \"Lods, please notice\", \"english\": \"Lods, please notice\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_crack",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "You're a crack",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.35,
+   "gen_tokens": 45,
+   "prompt_tokens": 633,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.46,
+   "log": [
+    "CALL update_line({\"about\": \"You're a crack\", \"english\": \"You're a crack\"}) -> done"
+   ]
+  },
+  {
+   "id": "slang_666",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "666666",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.37,
+   "gen_tokens": 47,
+   "prompt_tokens": 657,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.51,
+   "log": [
+    "CALL update_line({\"about\": \"streamer's win\", \"english\": \"666666\"}) -> done"
+   ]
+  },
+  {
+   "id": "en_gg",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "gg ez",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.32,
+   "gen_tokens": 41,
+   "prompt_tokens": 626,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.43,
+   "log": [
+    "CALL update_line({\"about\": \"greeting\", \"english\": \"gg ez\"}) -> done"
+   ]
+  },
+  {
+   "id": "en_kekw",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "KEKW KEKW",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.36,
+   "gen_tokens": 46,
+   "prompt_tokens": 634,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.49,
+   "log": [
+    "CALL update_line({\"about\": \"streamer fell off map\", \"english\": \"KEKW KEKW\"}) -> done"
+   ]
+  },
+  {
+   "id": "en_w",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "W streamer",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.33,
+   "gen_tokens": 42,
+   "prompt_tokens": 630,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.46,
+   "log": [
+    "CALL update_line({\"about\": \"streamer\", \"english\": \"W streamer\"}) -> done"
+   ]
+  },
+  {
+   "id": "en_pog",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "POGGERS",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.11,
+   "gen_s": 0.33,
+   "gen_tokens": 43,
+   "prompt_tokens": 640,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.48,
+   "log": [
+    "CALL update_line({\"about\": \"POGGERS\", \"english\": \"POGGERS\"}) -> done"
+   ]
+  },
+  {
+   "id": "reply_agree",
+   "ok": true,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "@luquitas_ar Yes, there are 2 phases",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.4,
+   "gen_tokens": 51,
+   "prompt_tokens": 652,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.55,
+   "log": [
+    "CALL update_line({\"about\": \"game features\", \"english\": \"@luquitas_ar Yes, there are 2 phases\"}) -> done"
+   ]
+  },
+  {
+   "id": "reply_me_too",
+   "ok": true,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Me too",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.34,
+   "gen_tokens": 43,
+   "prompt_tokens": 633,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.45,
+   "log": [
+    "CALL update_line({\"about\": \"I also do this\", \"english\": \"Me too\"}) -> done"
+   ]
+  },
+  {
+   "id": "reply_ja_sorena",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "That one.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.32,
+   "gen_tokens": 41,
+   "prompt_tokens": 637,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.43,
+   "log": [
+    "CALL update_line({\"about\": \"Boss\", \"english\": \"That one.\"}) -> done"
+   ]
+  },
+  {
+   "id": "reply_ko_nado",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Ooh me",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.34,
+   "gen_tokens": 44,
+   "prompt_tokens": 637,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.46,
+   "log": [
+    "CALL update_line({\"about\": \"I'm working tomorrow\", \"english\": \"Ooh me\"}) -> done"
+   ]
+  },
+  {
+   "id": "chat_reply",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "I'm not sure when the stream ends.",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.38,
+   "gen_tokens": 49,
+   "prompt_tokens": 652,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.51,
+   "log": [
+    "CALL update_line({\"about\": \"stream end time\", \"english\": \"I'm not sure when the stream ends.\"}) -> done"
+   ]
+  },
+  {
+   "id": "chat_reply_zh",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Thank you for your kind words!",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.36,
+   "gen_tokens": 46,
+   "prompt_tokens": 631,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.49,
+   "log": [
+    "CALL update_line({\"about\": \"viewer appreciation\", \"english\": \"Thank you for your kind words!\"}) -> done"
+   ]
+  },
+  {
+   "id": "mixed_ko_en",
+   "ok": true,
+   "unneeded_edit": true,
+   "final": [
+    "update",
+    "This time it was clutch",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.12,
+   "gen_s": 0.34,
+   "gen_tokens": 44,
+   "prompt_tokens": 642,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.5,
+   "log": [
+    "CALL update_line({\"about\": \"gameplay\", \"english\": \"This time it was clutch\"}) -> done"
+   ]
+  },
+  {
+   "id": "mixed_tag_en",
+   "ok": false,
+   "unneeded_edit": false,
+   "final": [
+    "update",
+    "Wow, so skilled you idol!",
+    ""
+   ],
+   "glossary": false,
+   "turns": 1,
+   "prompt_s": 0.1,
+   "gen_s": 0.38,
+   "gen_tokens": 48,
+   "prompt_tokens": 638,
+   "glossary_expected": false,
+   "tool_calls": 1,
+   "seconds": 0.5,
+   "log": [
+    "CALL update_line({\"about\": \"admiring the skill\", \"english\": \"Wow, so skilled you idol!\"}) -> done"
+   ]
+  }
+ ]
+}
