@@ -15,12 +15,15 @@ MESSAGE_PROMPT = (
     "Each chat message starts with a username (after small badge icons; ignore the badges). "
     "Lines that do not start with a username continue the message above them. "
     "Output one line per chat message, as: username: message. "
-    "Keep @mentions. Skip emote pictures. Output only the transcription.")
+    "Keep @mentions. Skip emote pictures, timestamps, and 'Replying to ...' lines "
+    "(they quote an older message). Output only the transcription.")
 
 
 _NAME = re.compile(r"^([^:：\s][^:：]{0,40}?)\s*[:：]\s*(.*)$")
 
 
+_TIME = re.compile(r"^\d{1,2}:\d{2}(\s*[AaPp][Mm])?\s+")         # "4:25 name: ..."
+_REPLY = re.compile(r"^(replying to|reply to|antwort an|respondiendo a)\b", re.I)
 _URLISH = re.compile(r"(https?|www)$|[»«]", re.I)
 
 
@@ -52,8 +55,8 @@ class VisionReader:
                                 num_predict=220, logprobs=True, url=self.url)
         out = []
         for raw in (msg.get("content") or "").splitlines():
-            line = raw.strip(" `*")
-            if not line:
+            line = _TIME.sub("", raw.strip(" `*"))
+            if not line or _REPLY.match(line):
                 continue
             m = _NAME.match(line)
             if m and not m.group(2).strip():

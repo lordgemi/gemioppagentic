@@ -8,6 +8,7 @@ import queue
 import re
 import threading
 import time
+import unicodedata
 
 import foreign
 import ocr
@@ -26,7 +27,18 @@ from .viewers import Viewers
 
 
 def _norm(s):
-    return re.sub(r"\W+", "", (s or "").lower())
+    """Comparable text: lower case, no spaces/punctuation, no accents (the
+    reader writes 'Salmón' one frame and 'Salmon' the next)."""
+    s = unicodedata.normalize("NFKD", (s or "").lower())
+    return re.sub(r"\W+", "", "".join(c for c in s if not unicodedata.combining(c)))
+
+
+def _extends(longer, shorter):
+    """Is `longer` the same message as `shorter` with more at the end?"""
+    if not shorter or len(longer) <= len(shorter) + 2:
+        return False
+    head = longer[:len(shorter)]
+    return difflib.SequenceMatcher(None, head, shorter).ratio() >= 0.85
 
 
 class Tools:
@@ -96,6 +108,7 @@ class AgenticPipeline:
         self.seen = lines.SeenLines()
         self._mt_cache = collections.OrderedDict()
         self._frame_no = 0
+        self._line_heights = collections.deque(maxlen=400)   # learns the chat's font size
         self.crops = collections.OrderedDict()
         self._translators = {}
         self._tl_lock = threading.Lock()
@@ -230,11 +243,26 @@ class AgenticPipeline:
         for e in self.session.lines[-40:]:
             src = _norm(e["source"])
             same_user = (user or "") == (e.get("user") or "") or not user or not e.get("user")
+            if same_user and _extends(m, src):
+                continue                    # longer: the rest scrolled in (see _completes)
             if same_user and difflib.SequenceMatcher(None, m, src).ratio() > 0.85:
                 return True
             if len(m) >= 12 and m in src:
                 return True
         return False
+
+    def _completes(self, user, msg):
+        """A message read while its last line was still scrolling into view
+        was shown cut short ("Salmon con verduras para que" without "veas").
+        When the whole message turns up, it completes that line in place
+        instead of being dropped as a repeat. -> the earlier entry or None."""
+        m = _norm(msg)
+        for e in reversed(self.session.lines[-15:]):
+            src = _norm(e["source"])
+            same_user = (user or "") == (e.get("user") or "") or not user or not e.get("user")
+            if same_user and _extends(m, src):
+                return e
+        return None
 
     def process_frame(self, img):
         """One captured chat image -> new messages on the overlay. Returns entries.
@@ -248,13 +276,13 @@ class AgenticPipeline:
         # was already read means everything above it was read too. Stopping
         # there also keeps an old message from being re-read when its pixels
         # shift a little (hover highlight, see-through chat over video).
-        for g in reversed(lines.group_messages(img, bands)):
+        for g in reversed(lines.group_messages(img, bands, self._line_heights)):
             if g["cut_bottom"]:
                 continue                    # still scrolling in: read it next frame
             keys = [lines.line_key(lines.crop_line(img, band)) for band in g["bands"]]
             if all(k in self.seen for k in keys):
                 break                       # already translated: stop looking up
-            if g["cut_top"]:                # its start scrolled away: never read it
+            if g["cut_top"] or g["reply"]:  # start scrolled away / a reply quote: never read
                 for k in keys:
                     self.seen.add(k)
                 continue
@@ -308,7 +336,13 @@ class AgenticPipeline:
                 self.seen.add(k)
             for mi, (name, msg) in enumerate(found):
                 user = self.viewers.resolve(name) if name else None
-                if not msg.strip() or self._is_repeat(user, msg):
+                if not msg.strip():
+                    continue
+                earlier = self._completes(user, msg)
+                if earlier is not None:
+                    self.pool.submit(self._complete_line, earlier, msg)
+                    continue
+                if self._is_repeat(user, msg):
                     continue
                 lang, sure = langid.detect(msg, self.viewers.main_language(user))
                 self.viewers.note(user, lang, msg)
@@ -329,6 +363,15 @@ class AgenticPipeline:
         flush()
         self.overlay.set_status(f"{len(new)} new line(s) in {time.perf_counter() - t0:.2f}s", ok=True)
         return out
+
+    def _complete_line(self, e, msg):
+        """Re-translate the full message and replace the cut-short line."""
+        lang = e.get("lang") or langid.detect(msg)[0]
+        eng, _conf = self.translate(e.get("user"), msg, lang)
+        if not eng:
+            return
+        e["source"], e["english"] = msg, eng
+        self.overlay.update_row(e["id"], eng, "", original=msg)
 
     def _show(self, it, eng, mconf, how):
         if not eng or (how == "translator" and foreign.is_same_text(it["msg"], eng)

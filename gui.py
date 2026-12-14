@@ -293,6 +293,7 @@ class Overlay(QWidget):
     _invokeSignal = Signal(object)
     # GemiOppagentic: in-place fixes and the agent trace
     _updateSignal = Signal(int, str, str)
+    _completeSignal = Signal(int, str, str)
     _traceSignal = Signal(int, str, str)
     _agentStatsSignal = Signal(str)
 
@@ -317,6 +318,7 @@ class Overlay(QWidget):
         self._statusSignal.connect(self._render_status)
         self._invokeSignal.connect(lambda fn: fn())
         self._updateSignal.connect(self._render_update)
+        self._completeSignal.connect(self._render_complete)
         self._traceSignal.connect(self._render_trace)
         self._agentStatsSignal.connect(self._render_agent_stats)
         self._trace_win = None
@@ -1051,8 +1053,13 @@ class Overlay(QWidget):
         self._trim()
 
     # ----- GemiOppagentic: in-place fixes + agent trace ---------------------
-    def update_row(self, row_id, text, note=""):
-        """Thread-safe: replace a shown line's English (the agent fixed it)."""
+    def update_row(self, row_id, text, note="", original=None):
+        """Thread-safe: replace a shown line's English. With a note it is an
+        agent fix (pencil mark); with original= the line was shown cut short
+        and is now complete (no mark)."""
+        if original is not None:
+            self._completeSignal.emit(int(row_id), text, original)
+            return
         self._updateSignal.emit(int(row_id), text, note or "")
 
     def trace(self, row_id, kind, text):
@@ -1061,6 +1068,14 @@ class Overlay(QWidget):
 
     def set_agent_stats(self, text):
         self._agentStatsSignal.emit(text)
+
+    def _render_complete(self, row_id, text, original):
+        for entry in self._rows:
+            if entry.get("id") == row_id:
+                entry["text"], entry["original"] = text, original
+                entry["widget"].setText(self._row_html(original, entry["user"], text,
+                                                       entry["zebra"], color=entry.get("color")))
+                break
 
     def _render_update(self, row_id, text, note):
         for entry in self._rows:

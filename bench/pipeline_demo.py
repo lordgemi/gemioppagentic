@@ -30,7 +30,10 @@ class StubOverlay:
         self.rows[ev["id"]] = ev
         print(f'SHOW  #{ev["id"]:<3} {ev.get("user") or "?"}: {ev["original"]}  =>  {ev["text"]}', flush=True)
 
-    def update_row(self, rid, text, note):
+    def update_row(self, rid, text, note="", original=None):
+        if original is not None:
+            print(f'DONE  #{rid:<3} now complete: {original}  =>  {text}', flush=True)
+            return
         print(f'FIX   #{rid:<3} ✎ {text}   ({note})', flush=True)
 
     def trace(self, rid, kind, text):
