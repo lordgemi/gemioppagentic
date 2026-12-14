@@ -28,6 +28,8 @@ for path in sys.argv[1:] or sorted(glob.glob(os.path.join(HERE, "real", "*.png")
     p.warm_up()
     t = time.perf_counter()
     p.process_frame(Image.open(path).convert("RGB"))
+    while p._pending:          # translations finish in the background
+        time.sleep(0.05)
     print(f"== {os.path.basename(path)}  ({time.perf_counter() - t:.1f}s)")
     for _o, ev in sorted(app.overlay.rows.items()):          # chat order, as on screen
         print(f'  [{ev.get("color") or "default":7}] {ev.get("user") or "?"}: {ev["original"]}  =>  {ev["text"]}')

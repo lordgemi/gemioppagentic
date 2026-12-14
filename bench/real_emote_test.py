@@ -27,4 +27,6 @@ for colour in [(220, 40, 40), (40, 200, 60), (250, 220, 30)]:      # the GIF ani
 for i, f in enumerate(frames, 1):
     t = time.perf_counter()
     out = p.process_frame(f)
+    while p._pending:          # translations finish in the background
+        time.sleep(0.05)
     print(f"---- frame {i}: {len(out)} new message(s) in {time.perf_counter() - t:.2f}s", flush=True)

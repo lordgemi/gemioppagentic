@@ -107,6 +107,8 @@ class AgenticPipeline:
         self.session, self.viewers = Session(), Viewers()
         self.seen = lines.SeenLines()
         self._mt_cache = collections.OrderedDict()
+        self._show_lock = threading.Lock()
+        self._pending = set()                 # (user, text) of messages still being translated
         self._frame_no = 0
         self._name_colours = {}             # username -> '#rrggbb', kept for the session
         self.crops = collections.OrderedDict()
@@ -240,6 +242,8 @@ class AgenticPipeline:
         name wasn't read), or a piece of a message already shown: a re-read
         of half a message must not appear as a new line."""
         m = _norm(msg)
+        if ((user or ""), m) in self._pending or ("", m) in self._pending:
+            return True                     # read again before its translation finished
         for e in self.session.lines[-40:]:
             src = _norm(e["source"])
             same_user = (user or "") == (e.get("user") or "") or not user or not e.get("user")
@@ -330,8 +334,7 @@ class AgenticPipeline:
         as soon as it is done (the overlay keeps chat order)."""
         t0 = time.perf_counter()
         learned = self.learner.entries()
-        out, lock, futs, got = [], threading.Lock(), [], []
-        finished = threading.Semaphore(0)        # one release per translated message
+        out, futs, got = [], [], []
         top = max(0, bands[0][0] - 2)
         bottom = min(img.height, bands[-1][1] + 2)
         crop = img.crop((0, top, img.width, bottom))
@@ -349,16 +352,21 @@ class AgenticPipeline:
         def done(it, fut):
             try:
                 res = fut.result()
-                with lock:
+                with self._show_lock:
                     e = self._show(it, *res)
+                    m = it["ref"]
                     if e is not None:
-                        e["at_edge"] = bool(it["ref"].get("at_edge"))
-                        it["ref"]["entry"] = e
+                        e["at_edge"] = bool(m.get("at_edge"))
+                        m["entry"] = e
                         out.append(e)
+                        final = m.get("final_hex")   # colour settled after it was queued
+                        if final and e.get("color") != final:
+                            e["color"] = final
+                            self.overlay.set_row_color(e["id"], final)
             except Exception:
                 pass
             finally:
-                finished.release()
+                self._pending.discard(it["pending_key"])
 
         def on_message(mi, m):
             got.append(m)
@@ -386,6 +394,10 @@ class AgenticPipeline:
                       order=(frame, mi, 0), at_edge=False,
                       color=max(votes, key=votes.get) if votes else None)
             it["ref"] = m
+            # Still being translated: counts as shown for the repeat check, so
+            # the next frame (which starts right away) doesn't show it twice.
+            it["pending_key"] = ((user or ""), _norm(msg))
+            self._pending.add(it["pending_key"])
             fut = self.pool.submit(work, it)
             fut.add_done_callback(lambda f, it=it: done(it, f))
             futs.append(fut)
@@ -393,27 +405,25 @@ class AgenticPipeline:
         found, _sec = self.reader.read_region(crop, len(rel), on_message)
         for k in keys:
             self.seen.add(k)
+        # Nothing below waits for the translations: the next frame is read
+        # right away. Both steps also run as each message reaches the overlay.
         # Only the bottom message can still be scrolling in: mark it so it can
         # be completed when the rest of it shows up.
         last_msg = next((m for m in reversed(found) if m["kind"] == "msg"), None)
-        with lock:
+        named = [dict(m, name=self.viewers.resolve(m["name"])) if m.get("name") else dict(m)
+                 for m in found]
+        lines.assign_colours(crop, rel, named, self._name_colours, vote=True)
+        with self._show_lock:
             if last_msg is not None:
                 last_msg["at_edge"] = True
                 if last_msg.get("entry") is not None:      # already on screen
                     last_msg["entry"]["at_edge"] = True
-        for _ in futs:                          # every message shown (callbacks done),
-            if not finished.acquire(timeout=30):  # but never wait forever
-                review_log.record("agentic_error", error="translation did not finish in 30 s")
-                break
-        # Colours from the finished read, voted per user over the session.
-        named = [dict(m, name=self.viewers.resolve(m["name"])) if m.get("name") else dict(m)
-                 for m in found]
-        lines.assign_colours(crop, rel, named, self._name_colours, vote=True)
-        for m, nm in zip(found, named):
-            e = m.get("entry")
-            if e is not None and nm.get("hex") and e.get("color") != nm["hex"]:
-                e["color"] = nm["hex"]
-                self.overlay.set_row_color(e["id"], nm["hex"])
+            for m, nm in zip(found, named):
+                m["final_hex"] = nm.get("hex")
+                e = m.get("entry")
+                if e is not None and nm.get("hex") and e.get("color") != nm["hex"]:
+                    e["color"] = nm["hex"]
+                    self.overlay.set_row_color(e["id"], nm["hex"])
         self.overlay.set_status(f"{len(found)} message(s) read in {time.perf_counter() - t0:.2f}s",
                                 ok=True)
         return out

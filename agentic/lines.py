@@ -94,7 +94,7 @@ def find_bands(img, min_h=6):
     return out
 
 
-def name_color(img, band):
+def name_color(img, band, with_width=False):
     """The username's colour on the line where a message starts, as
     '#rrggbb', or None for white/grey names. The name is the first coloured
     word on the line; pictures (badges, emotes: taller than the words) and a
@@ -131,7 +131,7 @@ def name_color(img, band):
     # white word of the message. Badges sit further left, a white timestamp
     # may come first. So: skip leading white words, then take the last
     # coloured word before white text resumes.
-    name = None
+    name, width = None, 0
     for x0, x1 in words:
         if x0 > arr.shape[1] // 2:
             break                                # a name starts a line, not its right half
@@ -142,10 +142,11 @@ def name_color(img, band):
             mid = x0 + (x1 - x0) // 2
             right = arr[:, mid:x1][ink[:, mid:x1]]
             name = right if _colored(right) else px
+            width = x1 - x0
         elif name is not None:
             break                                # white text after the name: done
     if name is None:
-        return None
+        return (None, 0) if with_width else None
     mx = name.max(axis=1)
     core = name[mx >= np.percentile(mx, 60)]
     sat = (core.max(axis=1) - core.min(axis=1)) / np.maximum(core.max(axis=1), 1)
@@ -154,7 +155,8 @@ def name_color(img, band):
     r, g, bb = (int(v) for v in vals[counts.argmax()])
     lift = max(0, 150 - max(r, g, bb))           # keep dark colours readable on the overlay
     r, g, bb = (min(255, v + lift) for v in (r, g, bb))
-    return f"#{r:02x}{g:02x}{bb:02x}"
+    hexc = f"#{r:02x}{g:02x}{bb:02x}"
+    return (hexc, width) if with_width else hexc
 
 
 _HUES = {"red": (345, 15), "orange": (15, 45), "yellow": (45, 70), "green": (70, 165),
@@ -188,8 +190,17 @@ def assign_colours(img, bands, messages, known=None, vote=False):
     Then each user gets one colour: their most common one in this read, or
     the one remembered from earlier (`known`: user -> '#rrggbb')."""
     known = known if known is not None else {}
-    lines_c = [c for c in (name_color(img, band) for band in bands) if c]
+    sampled = [name_color(img, band, with_width=True) for band in bands]
+    lines_c = [c for c, _w in sampled if c]
+    widths = [w for c, w in sampled if c]
     msgs = [m for m in messages if m.get("kind") == "msg"]
+    # Pixels per character of a name on this screen: a name's width grows
+    # with its length, which tells "xnodensack" (10) from "puregesundheit"
+    # (14) with no help from colour words. Estimated from all pairings.
+    import math
+    lens = [max(1, len(m.get("name") or "")) for m in msgs]
+    ratios = sorted(w / l for w in widths for l in lens) or [1.0]
+    per_char = ratios[len(ratios) // 2]
     for m in messages:
         m["hex"] = None
     n, k = len(msgs), len(lines_c)
@@ -205,10 +216,14 @@ def assign_colours(img, bands, messages, known=None, vote=False):
         # colour word (often wrong: it reads badges, calls gold "white") only
         # nudges which message is left out when there are fewer coloured lines
         # than messages (white names).
+        # Two independent checks: the name's width must fit its length, and
+        # the model's colour word (unreliable) nudges. A clear width misfit
+        # (another user's line) is refused.
+        off = abs(math.log(max(1, widths[j]) / (per_char * lens[i])))
+        fit = 50 if off < 0.15 else 25 if off < 0.3 else 5 if off < 0.45 else -60
         w = msgs[i].get("colour")
-        if w not in _HUES:
-            return 40
-        return 60 - 0.25 * _hue_distance(lines_c[j], w)
+        hue = 15 if w not in _HUES else 30 - 0.3 * _hue_distance(lines_c[j], w)
+        return fit + hue
 
     best = [[0.0] * (k + 1) for _ in range(n + 1)]
     move = [[None] * (k + 1) for _ in range(n + 1)]

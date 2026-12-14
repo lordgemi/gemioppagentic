@@ -31,6 +31,8 @@ frames = [chat.crop((0, 0, chat.width, 340)), chat.crop((0, 120, chat.width, 460
 for i, f in enumerate(frames, 1):
     t = time.perf_counter()
     out = p.process_frame(f)
+    while p._pending:          # translations finish in the background
+        time.sleep(0.05)
     print(f"---- frame {i}: {len(out)} new message(s) in {time.perf_counter() - t:.2f}s", flush=True)
 time.sleep(25)                                  # let the agent finish its fixes
 print("---- agent:", getattr(app.overlay, "stats", ""))

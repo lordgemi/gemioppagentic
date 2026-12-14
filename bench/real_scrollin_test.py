@@ -27,5 +27,7 @@ frames = [chat.crop((0, 0, chat.width, 368)),       # 'veas' still below the edg
 for i, f in enumerate(frames, 1):
     t = time.perf_counter()
     out = p.process_frame(f)
+    while p._pending:          # translations finish in the background
+        time.sleep(0.05)
     time.sleep(2)                                   # let a completion finish
     print(f"---- frame {i}: {len(out)} new message(s) in {time.perf_counter() - t - 2:.2f}s", flush=True)
