@@ -33,3 +33,4 @@ setup/Output/
 
 # Real chat screenshots (real viewers' names): local test material only
 bench/real/
+agentic_hang.log

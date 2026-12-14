@@ -401,8 +401,10 @@ class AgenticPipeline:
                 last_msg["at_edge"] = True
                 if last_msg.get("entry") is not None:      # already on screen
                     last_msg["entry"]["at_edge"] = True
-        for _ in futs:
-            finished.acquire()                  # every message shown (callbacks done)
+        for _ in futs:                          # every message shown (callbacks done),
+            if not finished.acquire(timeout=30):  # but never wait forever
+                review_log.record("agentic_error", error="translation did not finish in 30 s")
+                break
         # Colours from the finished read, voted per user over the session.
         named = [dict(m, name=self.viewers.resolve(m["name"])) if m.get("name") else dict(m)
                  for m in found]
@@ -451,8 +453,34 @@ class AgenticPipeline:
                 self.agent_q.put((e, reasons))
         return e
 
-    def _capture_worker(self):
+    def _watchdog(self):
+        """If the capture loop stops looping (a hang, not an error), write every
+        thread's stack to agentic_hang.log next to the app, once per hang, and
+        say so on the overlay. That log says exactly where it is stuck."""
+        import faulthandler
+        import os
+        dumped = False
         while not self.app.stop_evt.is_set():
+            time.sleep(5)
+            stuck = time.time() - self._beat
+            if stuck > 45 and not dumped:
+                path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                    "agentic_hang.log")
+                with open(path, "a", encoding="utf-8") as f:
+                    f.write(f"\n=== {time.strftime('%Y-%m-%d %H:%M:%S')}: capture loop stuck "
+                            f"for {stuck:.0f} s ===\n")
+                    f.flush()
+                    faulthandler.dump_traceback(file=f, all_threads=True)
+                self.overlay.set_status("stuck — details saved to agentic_hang.log", ok=False)
+                dumped = True
+            elif stuck < 45:
+                dumped = False
+
+    def _capture_worker(self):
+        self._beat = time.time()
+        threading.Thread(target=self._watchdog, daemon=True).start()
+        while not self.app.stop_evt.is_set():
+            self._beat = time.time()
             region = self.s.CAPTURE_REGION
             if not region:
                 time.sleep(0.5)

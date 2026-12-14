@@ -97,7 +97,7 @@ def _stream(req, timeout):
     return out
 
 
-def chat_lines(model, messages, on_line, num_predict=400, keep_alive="30m", timeout=60, url=URL):
+def chat_lines(model, messages, on_line, num_predict=400, keep_alive="30m", timeout=30, url=URL):
     """Foreground streamed /api/chat: on_line(text) is called for every line
     of the reply the moment it is complete, so the caller can act on the
     first chat message while the model is still writing the rest.
