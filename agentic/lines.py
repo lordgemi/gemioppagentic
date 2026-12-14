@@ -20,6 +20,48 @@ def _ink_mask(arr):
     return np.abs(arr.astype(int) - bg).sum(axis=2) > INK
 
 
+def _blobs(mask, min_gap=3):
+    """Word/picture blobs on one line: [(x0, x1, top, height)], split by
+    at least min_gap empty columns."""
+    cols = mask.any(axis=0)
+    out, x = [], 0
+    while x < len(cols):
+        if not cols[x]:
+            x += 1
+            continue
+        x0, gap = x, 0
+        while x < len(cols) and gap < min_gap:
+            gap = 0 if cols[x] else gap + 1
+            x += 1
+        x1 = x - gap
+        rows = np.nonzero(mask[:, x0:x1].any(axis=1))[0]
+        out.append((x0, x1, int(rows.min()), int(rows.max() - rows.min() + 1)))
+    return out
+
+
+def _pictures(mask):
+    """Blobs that are pictures (badges, emotes, animated GIFs), not words:
+    clearly taller than the line's words. Measured on Twitch: words 11-14 px,
+    badges 17-18, emotes 25+."""
+    blobs = _blobs(mask)
+    if not blobs:
+        return []
+    hs = sorted(b[3] for b in blobs)
+    word_h = hs[len(hs) // 2] if len(blobs) > 2 else min(hs)
+    return [b for b in blobs if b[3] >= 1.3 * word_h and (b[1] - b[0]) >= 0.6 * b[3]]
+
+
+def _left_height(mask):
+    """Ink height at the start of a line (first 40 px): the badge/name
+    area. A tall emote further right says nothing about a new message."""
+    cols = np.nonzero(mask.any(axis=0))[0]
+    if not len(cols):
+        return 0
+    left = mask[:, cols.min():cols.min() + 40]
+    rows = np.nonzero(left.any(axis=1))[0]
+    return int(rows.max() - rows.min() + 1) if len(rows) else 0
+
+
 def find_bands(img, min_h=6):
     """[(top, bottom)] pixel rows of each text line, top to bottom.
 
@@ -64,14 +106,18 @@ def group_messages(img, bands):
     back as two lines."""
     if not bands:
         return []
-    heights = sorted(b - a for a, b in bands)
+    ink = _ink_mask(np.asarray(img.convert("RGB")))
+    left_h = {band: _left_height(ink[band[0]:band[1]]) for band in bands}
+    heights = sorted(left_h.values())
     text_h = heights[len(heights) // 2] or 1          # typical line height
-    new_gap = max(4, round(0.8 * text_h))
+    new_gap = max(4, round(0.92 * text_h))   # wrapped: <= 10 px, new: >= 12 at 12-13 px text
     groups = []
     prev_bottom = None
     for a, b in bands:
         gap = a - prev_bottom if prev_bottom is not None else a
-        starts = prev_bottom is None or gap >= new_gap or (b - a) >= 1.2 * text_h
+        # Tall at the START of the line = badges before a name. A tall emote
+        # at the end of a wrapped line used to split a message in two.
+        starts = prev_bottom is None or gap >= new_gap or left_h[(a, b)] >= 1.2 * text_h
         if starts:
             groups.append({"top": a, "bottom": b, "bands": [(a, b)],
                            "cut_top": prev_bottom is None and a < new_gap})
@@ -84,8 +130,7 @@ def group_messages(img, bands):
     # A first line without room above it may be the tail of a message whose
     # start scrolled away; tall first lines (badges) are real starts.
     if groups and groups[0]["cut_top"]:
-        a, b = groups[0]["bands"][0]
-        groups[0]["cut_top"] = (b - a) < 1.2 * text_h
+        groups[0]["cut_top"] = left_h[groups[0]["bands"][0]] < 1.2 * text_h
     return groups
 
 
@@ -154,8 +199,15 @@ def crop_line(img, band, pad=2):
 
 
 def line_key(crop):
-    """Same pixels -> same key, regardless of where the line sits now."""
+    """Same pixels -> same key, regardless of where the line sits now.
+    Pictures (badges, emotes) are left out: an animated emote changes every
+    frame and made an old message look new, so it was read again and again."""
     g = np.asarray(crop.convert("L"), dtype=np.uint8) >> 5
+    pics = _pictures(_ink_mask(np.asarray(crop.convert("RGB"))))
+    if pics:
+        g = g.copy()
+        for x0, x1, _t, _h in pics:
+            g[:, x0:x1] = 0
     return hashlib.blake2b(g.tobytes() + bytes(str(g.shape), "ascii"), digest_size=12).hexdigest()
 
 

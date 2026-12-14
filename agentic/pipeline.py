@@ -223,9 +223,16 @@ class AgenticPipeline:
             self._stats()
 
     def _is_repeat(self, user, msg):
+        """Already shown recently? Same text (from the same viewer, or when the
+        name wasn't read), or a piece of a message already shown: a re-read
+        of half a message must not appear as a new line."""
+        m = _norm(msg)
         for e in self.session.lines[-40:]:
-            if (user or "") == (e.get("user") or "") and \
-                    difflib.SequenceMatcher(None, _norm(msg), _norm(e["source"])).ratio() > 0.85:
+            src = _norm(e["source"])
+            same_user = (user or "") == (e.get("user") or "") or not user or not e.get("user")
+            if same_user and difflib.SequenceMatcher(None, m, src).ratio() > 0.85:
+                return True
+            if len(m) >= 12 and m in src:
                 return True
         return False
 
