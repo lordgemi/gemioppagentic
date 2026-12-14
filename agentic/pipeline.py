@@ -258,6 +258,25 @@ class AgenticPipeline:
                 return True
         return False
 
+    @staticmethod
+    def _is_fragment(msg, earlier):
+        """A long message whose wrapped line starts with 'Word:' ('Twitch
+        Prime: https://...') can come back split, the fragment posing as a
+        message from 'Prime'. A message that repeats a long stretch of an
+        earlier message (in this read, or just shown) is such a fragment."""
+        m = _norm(msg)
+        if len(m) < 12:
+            return False
+        for e in earlier:
+            src = _norm(e.get("text"))
+            if len(src) < 12:
+                continue
+            k = difflib.SequenceMatcher(None, m, src, autojunk=False).find_longest_match(
+                0, len(m), 0, len(src)).size
+            if k >= min(20, int(0.6 * len(m))):
+                return True
+        return False
+
     def _is_name_only(self, name, msg):
         """An emote-only message comes back as just a username (a badge read
         as the name, the real name as the text: 'Vi: meliicy_'). Nothing to
@@ -328,6 +347,18 @@ class AgenticPipeline:
         # its own ("veas") can't say whose message it continues. Messages
         # already shown come back as repeats and are skipped.
         start = max(0, first_new - self.CONTEXT_LINES)
+        # Context must start at the beginning of a message: two lines from
+        # the middle of a long one (a 5-line bot notice) made the model guess
+        # at a fragment ("Prime: https://..." read as a username). Reach up
+        # to the nearest line that starts a message, at most 8 lines.
+        lo = max(0, first_new - 8)
+        j = first_new - 1
+        while j >= lo:
+            c, _w, followed = lines.name_color(img, bands[j], with_start=True)
+            if c and followed:
+                start = min(start, j)
+                break
+            j -= 1
         if bool(self.s.AGENT_YIELDS):
             ollama.FAST_PATH_IDLE.clear()      # new lines first: the agent waits
         try:
@@ -394,6 +425,11 @@ class AgenticPipeline:
                 return
             if self._is_repeat(user, msg):
                 return              # a context line, or a message already shown
+            # Checked after completion: a fuller re-read of a message is a
+            # completion, not a fragment.
+            recent = got[:-1] + [{"text": e["source"]} for e in self.session.lines[-6:]]
+            if self._is_fragment(msg, recent):
+                return
             lang, sure = langid.detect(msg, self.viewers.main_language(user))
             self.viewers.note(user, lang, msg)
             if lang == "English" and bool(self.s.SKIP_ENGLISH):

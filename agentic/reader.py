@@ -112,7 +112,10 @@ def parse_region(text):
                 continue
             name = "SYSTEM"                       # labelled QUOTE but reads like a message
         if name in ("?", ""):
-            out.append({"name": None, "colour": None, "text": body, "kind": "cut"})
+            if out and out[-1]["kind"] == "cut":
+                out[-1]["text"] += " " + body     # nameless rows in a row: one cut-off message
+            else:
+                out.append({"name": None, "colour": None, "text": body, "kind": "cut"})
         elif upper == "SYSTEM":
             out.append({"name": None, "colour": None, "text": body, "kind": "system"})
         else:
