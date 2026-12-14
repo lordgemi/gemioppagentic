@@ -17,6 +17,8 @@ _BADGE_PREFIX = re.compile(r"^[A-Za-z0-9]{1,3}\s*[:：]\s*(?=[\w.\-]{3,30}\s*[:�
 # What a model writes for a picture: [image], (emote), <emoji>, or just "name:".
 _PICTURE_ONLY = re.compile(r"[\[(<]?\s*(image|emote|emoji|picture|gif|sticker|img)s?\s*[\])>]?"
                            r"|[\w.\-]{3,30}\s*[:：]", re.I)
+_CLOCK = re.compile(r"\d{1,2}:\d{2}(:\d{2})?(\s*[AaPp][Mm])?")
+_MENTION_START = re.compile(r"^@\S+\s*[:：]")
 _QUOTE = re.compile(r"^(quote|quoted|reply preview)\s*:", re.I)
 _REPLY = re.compile(r"^(repl\w* to|reply to|in reply to|antwort an|respondiendo a|"
                     r"respondendo a|en réponse à|risposta a|답장|返信|回复|回覆)", re.I)
@@ -90,6 +92,8 @@ def parse_region(text):
             else:
                 name, colour, body = "?", "", row
         name, body = _clean_name(_TIME.sub("", name)), _TIME.sub("", body).strip()
+        if _CLOCK.fullmatch(name) or not re.search(r"\w", name):
+            name = ""                             # a timestamp or icons in the name column
         if name in ("?", "") and body:
             # The model sometimes leaves the name column empty and writes
             # "name: message" in the message column.
@@ -100,6 +104,8 @@ def parse_region(text):
                 name, body = cand, m.group(2).strip()
         colour = colour if colour in COLOURS else None
         upper = name.upper()
+        if upper == "SYSTEM" and _MENTION_START.match(body):
+            continue                              # labelled SYSTEM AND opens with "@name:": a reply quote
         if upper == "QUOTE" or (_REPLY.match(name) and "@" in name) or \
                 (_REPLY.match(body) and "@" in body):
             if upper != "QUOTE" or _looks_quoted(body):

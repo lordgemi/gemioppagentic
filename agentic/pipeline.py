@@ -376,6 +376,8 @@ class AgenticPipeline:
             self.viewers.note(user, lang, msg)
             if lang == "English" and bool(self.s.SKIP_ENGLISH):
                 return
+            if m["kind"] == "system" and not sure:
+                return              # site notices ("Welcome to x's chat room!") unless clearly foreign
             # A user seen before gets their colour now; a new user's colour is
             # filled in when the read is finished (the whole read aligns better
             # than a half-streamed one).

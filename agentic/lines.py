@@ -112,7 +112,7 @@ def name_color(img, band):
     bot = np.where(ink, rows, -1).max(axis=0)
     text_col = ink.any(axis=0) & ((bot - top + 1) <= 1.15 * word_h)
     words, x = [], 0
-    while x < len(text_col) and len(words) < 3:
+    while x < len(text_col) and len(words) < 8:
         if not text_col[x]:
             x += 1
             continue
@@ -123,26 +123,38 @@ def name_color(img, band):
         x1 = x - gap
         span = np.nonzero(ink[:, x0:x1].any(axis=1))[0]
         tall = (span.max() - span.min() + 1) if len(span) else 0
-        # A name has 3+ letters (wider than a square badge) and is as tall as
-        # text (a divider rule across the chat is a pixel or two).
+        # Text only: as tall as letters (a divider rule is a pixel or two)
+        # and wider than a square badge.
         if x1 - x0 >= 1.6 * word_h and tall >= 0.6 * word_h:
-            words.append((x0, x1, 0, 0))
-    for x0, x1, _t, _h in words:
+            words.append((x0, x1))
+    # "name: message": the name is the coloured text right BEFORE the first
+    # white word of the message. Badges sit further left, a white timestamp
+    # may come first. So: skip leading white words, then take the last
+    # coloured word before white text resumes.
+    name = None
+    for x0, x1 in words:
         if x0 > arr.shape[1] // 2:
             break                                # a name starts a line, not its right half
         px = arr[:, x0:x1][ink[:, x0:x1]]
-        if not _colored(px):
-            continue
-        mx = px.max(axis=1)
-        core = px[mx >= np.percentile(mx, 60)]
-        sat = (core.max(axis=1) - core.min(axis=1)) / np.maximum(core.max(axis=1), 1)
-        q = (core[sat > 0.3] // 16) * 16 + 8 if (sat > 0.3).any() else (core // 16) * 16 + 8
-        vals, counts = np.unique(q, axis=0, return_counts=True)
-        r, g, bb = (int(v) for v in vals[counts.argmax()])
-        lift = max(0, 150 - max(r, g, bb))        # keep dark colours readable on the overlay
-        r, g, bb = (min(255, v + lift) for v in (r, g, bb))
-        return f"#{r:02x}{g:02x}{bb:02x}"
-    return None
+        if _colored(px):
+            # A badge touching the name merges into one blob; the badge is on
+            # the left, the name ends at the colon: sample the right half.
+            mid = x0 + (x1 - x0) // 2
+            right = arr[:, mid:x1][ink[:, mid:x1]]
+            name = right if _colored(right) else px
+        elif name is not None:
+            break                                # white text after the name: done
+    if name is None:
+        return None
+    mx = name.max(axis=1)
+    core = name[mx >= np.percentile(mx, 60)]
+    sat = (core.max(axis=1) - core.min(axis=1)) / np.maximum(core.max(axis=1), 1)
+    q = (core[sat > 0.3] // 16) * 16 + 8 if (sat > 0.3).any() else (core // 16) * 16 + 8
+    vals, counts = np.unique(q, axis=0, return_counts=True)
+    r, g, bb = (int(v) for v in vals[counts.argmax()])
+    lift = max(0, 150 - max(r, g, bb))           # keep dark colours readable on the overlay
+    r, g, bb = (min(255, v + lift) for v in (r, g, bb))
+    return f"#{r:02x}{g:02x}{bb:02x}"
 
 
 _HUES = {"red": (345, 15), "orange": (15, 45), "yellow": (45, 70), "green": (70, 165),
@@ -184,11 +196,19 @@ def assign_colours(img, bands, messages, known=None, vote=False):
     NEG = float("-inf")
 
     def score(i, j):
+        # Coloured name lines and messages are both in chat order; the
+        # model's colour word only breaks ties (models call gold "white" or
+        # purple "grey"): near hue = strong match, no/neutral word = weak
+        # match, a clearly different named hue = don't.
+        # Order decides: every pairing scores well, so the alignment matches
+        # as many messages to coloured lines as it can, in order. The model's
+        # colour word (often wrong: it reads badges, calls gold "white") only
+        # nudges which message is left out when there are fewer coloured lines
+        # than messages (white names).
         w = msgs[i].get("colour")
         if w not in _HUES:
-            return NEG                            # white/grey/unknown: no coloured line
-        d = _hue_distance(lines_c[j], w)
-        return 100 - d if d <= 60 else NEG
+            return 40
+        return 60 - 0.25 * _hue_distance(lines_c[j], w)
 
     best = [[0.0] * (k + 1) for _ in range(n + 1)]
     move = [[None] * (k + 1) for _ in range(n + 1)]
@@ -199,7 +219,7 @@ def assign_colours(img, bands, messages, known=None, vote=False):
             opts = []
             if i and j:
                 sc = score(i - 1, j - 1)
-                if sc != NEG:
+                if sc > 0:
                     opts.append((best[i - 1][j - 1] + sc, "m"))
             if i:
                 opts.append((best[i - 1][j], "skip_msg"))
