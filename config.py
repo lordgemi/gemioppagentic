@@ -148,3 +148,4 @@ AGENT_YIELDS = True             # agent pauses while new lines are read (False =
 # translator, and the result is copied to the clipboard when you press Enter.
 SAY_FROM = "Auto-detect"
 SAY_TO = "Chat's language"
+SAY_AUTO_V1 = True

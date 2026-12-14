@@ -249,7 +249,9 @@ class Agent:
         """Edits that change nothing a viewer would notice (a full stop, a
         dash, 'Plat Emerald Mates' -> 'Plat Emerald mates') or that only cut
         words off are not fixes: they'd put a pencil mark on a line for nothing."""
-        n = lambda x: " ".join(re.findall(r"[^\W_]+", (x or "").lower()))
+        greet = {"hi", "hello", "hey", "hiya", "yo", "heya", "howdy", "sup"}
+        n = lambda x: " ".join("hi" if w in greet else w
+                               for w in re.findall(r"[^\W_]+", (x or "").lower()))
         a, b = n(old), n(new)
         return (not b or a == b or b in a
                 or difflib.SequenceMatcher(None, a, b).ratio() >= 0.85)

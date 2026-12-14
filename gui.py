@@ -15,6 +15,7 @@ which emit Qt signals — Qt marshals those onto the GUI thread automatically.
 import os
 import sys
 import html
+import re
 import ctypes
 from ctypes import wintypes
 import threading
@@ -979,7 +980,7 @@ class Overlay(QWidget):
     # ----- rendering -----------------------------------------------------
     _USER_FG = _USER_ACCENT   # one source of truth for the accent colour
 
-    def _row_html(self, original, user, text, zebra, fixed=False):
+    def _row_html(self, original, user, text, zebra, fixed=False, color=None):
         bg = _ZEBRA_A if zebra else _ZEBRA_B
         parts = []
         if bool(self.cfg.SHOW_ORIGINAL) and original:
@@ -987,7 +988,9 @@ class Overlay(QWidget):
                 f'<p style="margin:0; padding:4px 8px 0 8px; background-color:{bg}; '
                 f'font-family:\'{self.cfg.FONT_FAMILY}\'; font-size:{max(8, int(self.cfg.FONT_SIZE) - 2)}pt; '
                 f'color:{_MUTED_FG};">{html.escape(original)}</p>')
-        prefix = (f'<b style="color:{self._USER_FG};">{html.escape(user)}: </b>'
+        # The name keeps its colour from the chat, so a line is easy to match
+        # with the original; plain white/grey names use the accent colour.
+        prefix = (f'<b style="color:{color or self._USER_FG};">{html.escape(user)}: </b>'
                   if user else "")
         if fixed:   # corrected by the agent after it was first shown
             prefix += f'<span style="color:{_USER_ACCENT};">&#9998; </span>'
@@ -1013,9 +1016,13 @@ class Overlay(QWidget):
         self._row_count += 1
 
         lbl = self._make_row_label()
-        lbl.setText(self._row_html(original, user, text, zebra))
+        color = event.get("color")
+        if color and not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+            color = None
+        lbl.setText(self._row_html(original, user, text, zebra, color=color))
         entry = {"widget": lbl, "original": original, "user": user, "text": text,
-                 "zebra": zebra, "id": event.get("id"), "order": event.get("order")}
+                 "zebra": zebra, "id": event.get("id"), "order": event.get("order"),
+                 "color": color}
         # Newest messages are shown first; an older one arriving later goes
         # above them, where it sits in the chat.
         pos = len(self._rows)
@@ -1047,7 +1054,8 @@ class Overlay(QWidget):
             if entry.get("id") == row_id:
                 entry["text"] = text
                 entry["widget"].setText(self._row_html(entry["original"], entry["user"], text,
-                                                       entry["zebra"], fixed=True))
+                                                       entry["zebra"], fixed=True,
+                                                       color=entry.get("color")))
                 entry["widget"].setToolTip(note)
                 break
 

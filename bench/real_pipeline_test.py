@@ -10,12 +10,24 @@ from pipeline_demo import StubSettings, StubOverlay
 from agentic.pipeline import AgenticPipeline
 
 chat = Image.open(os.path.join(HERE, "real", "twitch_de_01.png")).convert("RGB")
-app = types.SimpleNamespace(settings=StubSettings(), overlay=StubOverlay(), stop_evt=threading.Event())
+class ColorOverlay(StubOverlay):
+    def enqueue(self, ev):
+        print(f'SHOW  #{ev["id"]:<3} [{ev.get("color") or "default"}] {ev.get("user") or "?"}: '
+              f'{ev["original"]}  =>  {ev["text"]}', flush=True)
+
+
+app = types.SimpleNamespace(settings=StubSettings(), overlay=ColorOverlay(), stop_evt=threading.Event())
 p = AgenticPipeline(app)
 p.warm_up()
 threading.Thread(target=p._agent_worker, daemon=True).start()
+from PIL import ImageEnhance
+last = chat.crop((0, 288, chat.width, 628))
+# frame 5: same chat, but the top half slightly brighter (a hover highlight /
+# video behind a see-through chat): old messages must still not be re-read.
+shifted = last.copy()
+shifted.paste(ImageEnhance.Brightness(last.crop((0, 0, last.width, 150))).enhance(1.15), (0, 0))
 frames = [chat.crop((0, 0, chat.width, 340)), chat.crop((0, 120, chat.width, 460)),
-          chat.crop((0, 288, chat.width, 628)), chat.crop((0, 288, chat.width, 628))]
+          last, last, shifted]
 for i, f in enumerate(frames, 1):
     t = time.perf_counter()
     out = p.process_frame(f)

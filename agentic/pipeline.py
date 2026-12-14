@@ -237,17 +237,22 @@ class AgenticPipeline:
         lines has pixels never seen before; one that only scrolled is skipped."""
         bands = lines.find_bands(img)
         new = []
-        for g in lines.group_messages(img, bands):
-            # Cut off by the capture edge mid-scroll: reading it would give half
-            # a message. It is read once fully visible.
-            if g["cut_bottom"] or g["cut_top"]:
-                for band in g["bands"]:
-                    if g["cut_top"]:        # its start scrolled away: never read it
-                        self.seen.add(lines.line_key(lines.crop_line(img, band)))
-                continue
+        # Bottom-up: chat only grows at the bottom, so the first message that
+        # was already read means everything above it was read too. Stopping
+        # there also keeps an old message from being re-read when its pixels
+        # shift a little (hover highlight, see-through chat over video).
+        for g in reversed(lines.group_messages(img, bands)):
+            if g["cut_bottom"]:
+                continue                    # still scrolling in: read it next frame
             keys = [lines.line_key(lines.crop_line(img, band)) for band in g["bands"]]
-            if any(k not in self.seen for k in keys):
-                new.append((keys, lines.crop_group(img, g)))
+            if all(k in self.seen for k in keys):
+                break                       # already translated: stop looking up
+            if g["cut_top"]:                # its start scrolled away: never read it
+                for k in keys:
+                    self.seen.add(k)
+                continue
+            new.append((keys, lines.crop_group(img, g), lines.name_color(img, g)))
+        new.reverse()                       # back to chat order (top to bottom)
         if not new:
             return []
         if bool(self.s.AGENT_YIELDS):
@@ -290,7 +295,7 @@ class AgenticPipeline:
 
         self._frame_no += 1
         for gi in range(len(new) - 1, -1, -1):      # bottom (newest) message first
-            keys, crop = new[gi]
+            keys, crop, color = new[gi]
             found, conf, _sec = self.reader.read_messages(crop)
             for k in keys:
                 self.seen.add(k)
@@ -303,7 +308,8 @@ class AgenticPipeline:
                 if lang == "English" and bool(self.s.SKIP_ENGLISH):
                     continue
                 it = dict(user=user, msg=msg, lang=lang, sure=sure, conf=conf, crop=crop,
-                          order=(self._frame_no, gi, mi))
+                          order=(self._frame_no, gi, mi),
+                          color=color if mi == 0 else None)
                 fut = self.pool.submit(work, it)
                 with lock:
                     slots.append([it, fut])
@@ -328,7 +334,7 @@ class AgenticPipeline:
         while len(self.crops) > 200:
             self.crops.popitem(last=False)
         self.overlay.enqueue({"id": e["id"], "original": it["msg"], "user": it["user"],
-                              "text": eng, "order": it["order"]})
+                              "text": eng, "order": it["order"], "color": it.get("color")})
         if how == "translator":
             disagree = False
             if self.paddle is not None:

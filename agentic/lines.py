@@ -89,6 +89,55 @@ def group_messages(img, bands):
     return groups
 
 
+def name_color(img, group):
+    """The username's colour, as '#rrggbb', or None for plain white/grey names.
+
+    The name is the first coloured text on a message's first line. Badge icons
+    come before it: they are roughly square, solid blobs, so leading blobs of
+    that shape are skipped. Only the bright core of each letter is sampled
+    (ClearType fringes are coloured even on white text)."""
+    a, b = group["bands"][0]
+    arr = np.asarray(img.crop((0, a, img.width, b)).convert("RGB")).astype(int)
+    ink = _ink_mask(arr)
+    cols = ink.any(axis=0)
+    runs, x = [], 0                       # [x0, x1) blobs split by >= 3 empty columns
+    while x < len(cols):
+        if cols[x]:
+            x0 = x
+            gap = 0
+            while x < len(cols) and gap < 3:
+                gap = 0 if cols[x] else gap + 1
+                x += 1
+            runs.append((x0, x - gap))
+        else:
+            x += 1
+    h = b - a
+    for x0, x1 in runs[:6]:
+        w = x1 - x0
+        blob = ink[:, x0:x1]
+        rows = np.nonzero(blob.any(axis=1))[0]
+        bh = rows.max() - rows.min() + 1 if len(rows) else 0
+        if 0.6 * bh <= w <= 1.6 * bh and blob.mean() > 0.35 and bh >= 0.7 * h:
+            continue                      # badge
+        px = arr[:, x0:x1][blob]
+        if len(px) < 8:
+            continue
+        mx = px.max(axis=1)
+        core = px[mx >= np.percentile(mx, 60)]
+        sat = (core.max(axis=1) - core.min(axis=1)) / np.maximum(core.max(axis=1), 1)
+        colored = core[sat > 0.3]
+        if len(colored) < 0.4 * len(core):
+            return None                   # the name is white/grey: no colour to copy
+        q = (colored // 16) * 16 + 8      # most common colour, not an average
+        vals, counts = np.unique(q, axis=0, return_counts=True)
+        r, g, bb = (int(v) for v in vals[counts.argmax()])
+        # The overlay is dark: lift very dark name colours so they stay readable.
+        lift = max(0, 150 - max(r, g, bb))
+        r, g, bb = (min(255, v + lift) for v in (r, g, bb))
+        return f"#{r:02x}{g:02x}{bb:02x}"
+    return None
+
+
 def crop_group(img, group, pad=2):
     return crop_line(img, (group["top"], group["bottom"]), pad)
 

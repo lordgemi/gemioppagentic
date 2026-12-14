@@ -15,7 +15,7 @@ GENERAL_KEYS = ["POLL_SECONDS", "ALWAYS_ON_TOP", "WINDOW_ALPHA", "HOTKEY",
 TRANSLATION_KEYS = ["SOURCE_LANG", "TARGET_LANG", "OLLAMA_MODEL", "CASUAL_TONE",
                     "TRANSLATE_FOREIGN"]
 # Everything persisted to settings.json.
-PERSIST_KEYS = GENERAL_KEYS + TRANSLATION_KEYS + [
+PERSIST_KEYS = GENERAL_KEYS + TRANSLATION_KEYS + ["SAY_AUTO_V1", 
     "SAY_FROM", "SAY_TO", "PIPELINE", "GAMING_MODE", "CHANNEL", "SHOW_TRACE", "PADDLE_SECOND_OPINION",
     "CAPTURE_REGION", "WINDOW_GEOMETRY"]
 
@@ -60,6 +60,13 @@ class Settings:
                 for k in PERSIST_KEYS:
                     if k in data:
                         self._values[k] = data[k]
+                # 0.1.1: the typing box became automatic. A file saved before
+                # that holds the old fixed pair; switch it once, then respect
+                # whatever the user picks.
+                if not data.get("SAY_AUTO_V1"):
+                    self._values["SAY_FROM"] = "Auto-detect"
+                    self._values["SAY_TO"] = "Chat's language"
+                    self._values["SAY_AUTO_V1"] = True
             except Exception as e:
                 # Fall back to defaults, but leave a trace — a silently
                 # ignored settings file is indistinguishable from a first run.
