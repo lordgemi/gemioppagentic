@@ -378,8 +378,15 @@ class AgenticPipeline:
         def on_message(mi, m):
             got.append(m)
             msg, name = m["text"].strip(), m["name"]
-            if m["kind"] == "cut" or self._is_name_only(name, msg):
-                return              # its start is above what was read (old chat)
+            if m["kind"] == "cut":
+                if mi == 0:
+                    return          # the top row: its start is above what was read (old chat)
+                # Further down, "no name" means the model couldn't read the
+                # name of a NEW message. Dropping it lost the message for good
+                # (its lines count as read): show it without a name instead.
+                m["kind"] = "msg"
+            if self._is_name_only(name, msg):
+                return
             user = self.viewers.resolve(name) if name else None
             earlier = self._completes(user, msg)
             if earlier is not None:
