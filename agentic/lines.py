@@ -94,7 +94,7 @@ def find_bands(img, min_h=6):
     return out
 
 
-def name_color(img, band, with_width=False):
+def name_color(img, band, with_width=False, with_start=False):
     """The username's colour on the line where a message starts, as
     '#rrggbb', or None for white/grey names. The name is the first coloured
     word on the line; pictures (badges, emotes: taller than the words) and a
@@ -131,7 +131,7 @@ def name_color(img, band, with_width=False):
     # white word of the message. Badges sit further left, a white timestamp
     # may come first. So: skip leading white words, then take the last
     # coloured word before white text resumes.
-    name, width = None, 0
+    name, width, followed, name_end = None, 0, False, 0
     for x0, x1 in words:
         if x0 > arr.shape[1] // 2:
             break                                # a name starts a line, not its right half
@@ -142,10 +142,30 @@ def name_color(img, band, with_width=False):
             mid = x0 + (x1 - x0) // 2
             right = arr[:, mid:x1][ink[:, mid:x1]]
             name = right if _colored(right) else px
-            width = x1 - x0
+            width, name_end = x1 - x0, x1
         elif name is not None:
-            break                                # white text after the name: done
+            break
+    if name is not None:
+        # Message text after the name? Any white letter counts (a two-letter
+        # "xd" too), the colon doesn't (narrower than a letter), and neither
+        # do emotes (pictures, taller than text).
+        x = name_end + 1
+        while x < len(text_col):
+            if not text_col[x]:
+                x += 1
+                continue
+            r0, gap = x, 0
+            while x < len(text_col) and gap < 2:
+                gap = 0 if text_col[x] else gap + 1
+                x += 1
+            r1 = x - gap
+            px = arr[:, r0:r1][ink[:, r0:r1]]
+            if r1 - r0 >= 0.5 * word_h and len(px) and not _colored(px):
+                followed = True
+                break
     if name is None:
+        if with_start:
+            return None, 0, False
         return (None, 0) if with_width else None
     mx = name.max(axis=1)
     core = name[mx >= np.percentile(mx, 60)]
@@ -156,6 +176,8 @@ def name_color(img, band, with_width=False):
     lift = max(0, 150 - max(r, g, bb))           # keep dark colours readable on the overlay
     r, g, bb = (min(255, v + lift) for v in (r, g, bb))
     hexc = f"#{r:02x}{g:02x}{bb:02x}"
+    if with_start:
+        return hexc, width, followed
     return (hexc, width) if with_width else hexc
 
 
@@ -179,78 +201,10 @@ def _hue_distance(hex_colour, word):
     return min(min(abs(h - x), 360 - abs(h - x)) for x in (lo, hi))
 
 
-def assign_colours(img, bands, messages, known=None, vote=False):
-    """Each message's exact name colour, from the pixels.
-
-    Messages come in chat order and so do the lines that carry a name
-    colour, so the two sequences are ALIGNED (best total fit, like aligning
-    two strings): a message may match a line whose hue is near the colour
-    word the model gave; lines can be skipped (links, dividers) and so can
-    messages. One bad guess therefore can't shift every colour after it.
-    Then each user gets one colour: their most common one in this read, or
-    the one remembered from earlier (`known`: user -> '#rrggbb')."""
-    known = known if known is not None else {}
-    sampled = [name_color(img, band, with_width=True) for band in bands]
-    lines_c = [c for c, _w in sampled if c]
-    widths = [w for c, w in sampled if c]
-    msgs = [m for m in messages if m.get("kind") == "msg"]
-    # Pixels per character of a name on this screen: a name's width grows
-    # with its length, which tells "xnodensack" (10) from "puregesundheit"
-    # (14) with no help from colour words. Estimated from all pairings.
-    import math
-    lens = [max(1, len(m.get("name") or "")) for m in msgs]
-    ratios = sorted(w / l for w in widths for l in lens) or [1.0]
-    per_char = ratios[len(ratios) // 2]
-    for m in messages:
-        m["hex"] = None
-    n, k = len(msgs), len(lines_c)
-    NEG = float("-inf")
-
-    def score(i, j):
-        # Coloured name lines and messages are both in chat order; the
-        # model's colour word only breaks ties (models call gold "white" or
-        # purple "grey"): near hue = strong match, no/neutral word = weak
-        # match, a clearly different named hue = don't.
-        # Order decides: every pairing scores well, so the alignment matches
-        # as many messages to coloured lines as it can, in order. The model's
-        # colour word (often wrong: it reads badges, calls gold "white") only
-        # nudges which message is left out when there are fewer coloured lines
-        # than messages (white names).
-        # Two independent checks: the name's width must fit its length, and
-        # the model's colour word (unreliable) nudges. A clear width misfit
-        # (another user's line) is refused.
-        off = abs(math.log(max(1, widths[j]) / (per_char * lens[i])))
-        fit = 50 if off < 0.15 else 25 if off < 0.3 else 5 if off < 0.45 else -60
-        w = msgs[i].get("colour")
-        hue = 15 if w not in _HUES else 30 - 0.3 * _hue_distance(lines_c[j], w)
-        return fit + hue
-
-    best = [[0.0] * (k + 1) for _ in range(n + 1)]
-    move = [[None] * (k + 1) for _ in range(n + 1)]
-    for i in range(n + 1):
-        for j in range(k + 1):
-            if i == 0 and j == 0:
-                continue
-            opts = []
-            if i and j:
-                sc = score(i - 1, j - 1)
-                if sc > 0:
-                    opts.append((best[i - 1][j - 1] + sc, "m"))
-            if i:
-                opts.append((best[i - 1][j], "skip_msg"))
-            if j:
-                opts.append((best[i][j - 1], "skip_line"))
-            best[i][j], move[i][j] = max(opts)
-    i, j = n, k
-    while i or j:
-        mv = move[i][j]
-        if mv == "m":
-            msgs[i - 1]["hex"] = lines_c[j - 1]
-            i, j = i - 1, j - 1
-        elif mv == "skip_msg":
-            i -= 1
-        else:
-            j -= 1
+def _settle(msgs, known, vote, weight=1):
+    """One colour per user: votes over the session's reads (a sure pairing
+    counts 3, a fuzzy alignment 1), so one bad read can't stick. While a
+    read streams, a user's established colour wins over this read's guess."""
     by_user = {}
     for m in msgs:
         if m["hex"]:
@@ -263,7 +217,7 @@ def assign_colours(img, bands, messages, known=None, vote=False):
         for name, hexes in by_user.items():
             votes = known.setdefault(name, {})
             for h in hexes:
-                votes[h] = votes.get(h, 0) + 1
+                votes[h] = votes.get(h, 0) + weight
     for m in msgs:
         votes = known.get(m["name"])
         if votes:
@@ -271,7 +225,93 @@ def assign_colours(img, bands, messages, known=None, vote=False):
         elif by_user.get(m["name"]):
             got = by_user[m["name"]]
             m["hex"] = max(set(got), key=got.count)
-    return messages
+    return msgs
+
+
+def _place(img, sampled, msgs, known, vote):
+    """Put every message on the line where it starts, the way text is laid
+    out: messages follow each other, and each takes about as many screen
+    lines as its length needs at this chat's width. A coloured-name message
+    must start on a "coloured name + white text" line, a white-name message
+    on a plain line, and no coloured start line may be skipped. The best
+    placement (dynamic programming) gives each message its line's colour."""
+    import math
+    n_l, n_m = len(sampled), len(msgs)
+    if not n_l or not n_m:
+        return _settle(msgs, known, vote, weight=1)
+    start = [bool(c and f) for c, _w, f in sampled]
+    pairs = [(w, len(m.get("name") or "")) for (c, w, f) in sampled if c and f
+             for m in msgs if m.get("name")]
+    per_char = sorted(w / max(1, l) for w, l in pairs)[len(pairs) // 2] if pairs else 7.0
+    usable = img.width * 0.92
+    span = []
+    for m in msgs:
+        chars = len(m.get("name") or "") + 2 + len(m.get("text") or "")
+        span.append(max(1, math.ceil((chars * per_char + 3 * per_char) / usable)))
+    white_word = {"white", "grey", "gray"}
+
+    def start_score(i, j):
+        c, w, f = sampled[j]
+        m = msgs[i]
+        if start[j]:
+            off = abs(math.log(max(1, w) / (per_char * max(1, len(m.get("name") or "")))))
+            fit = 40 if off < 0.15 else 20 if off < 0.3 else 0 if off < 0.45 else -50
+            word = m.get("colour")
+            hue = 10 if word not in _HUES else 25 - 0.25 * _hue_distance(c, word)
+            return 30 + fit + hue
+        return 20 if (m.get("colour") in white_word or not m.get("colour")) else -25
+
+    NEG = float("-inf")
+    best = [[NEG] * n_l for _ in range(n_m)]
+    back = [[None] * n_l for _ in range(n_m)]
+    for j in range(n_l):                        # the first message: anywhere, lines
+        skipped = sum(start[:j])                # above it may be context
+        best[0][j] = start_score(0, j) - 5 * skipped
+    for i in range(1, n_m):
+        lo, hi = max(1, span[i - 1] - 1), span[i - 1] + 2      # wrap estimate +- quote lines
+        for j in range(n_l):
+            for j0 in range(max(0, j - hi), j - lo + 1):
+                if best[i - 1][j0] == NEG:
+                    continue
+                skipped = sum(start[j0 + 1:j])  # a coloured start inside a message: wrong
+                v = best[i - 1][j0] + start_score(i, j) - 45 * skipped
+                if v > best[i][j]:
+                    best[i][j], back[i][j] = v, j0
+    j = max(range(n_l), key=lambda x: best[n_m - 1][x])
+    if best[n_m - 1][j] == NEG:
+        return _settle(msgs, known, vote, weight=1)
+    for i in range(n_m - 1, -1, -1):
+        if start[j]:
+            msgs[i]["hex"] = sampled[j][0]
+        j = back[i][j] if i else j
+    return _settle(msgs, known, vote, weight=2)
+
+
+def assign_colours(img, bands, messages, known=None, vote=False):
+    """Each message's exact name colour, from the pixels.
+
+    Messages come in chat order and so do the lines that carry a name
+    colour, so the two sequences are ALIGNED (best total fit, like aligning
+    two strings): a message may match a line whose hue is near the colour
+    word the model gave; lines can be skipped (links, dividers) and so can
+    messages. One bad guess therefore can't shift every colour after it.
+    Then each user gets one colour: their most common one in this read, or
+    the one remembered from earlier (`known`: user -> '#rrggbb')."""
+    known = known if known is not None else {}
+    sampled = [name_color(img, band, with_start=True) for band in bands]
+    msgs = [m for m in messages if m.get("kind") == "msg"]
+    for m in messages:
+        m["hex"] = None
+    # A coloured name FOLLOWED BY white text on the same line is exactly one
+    # message start; links, emote-only messages, reply quotes and notices
+    # don't look like that, and the model leaves those out too. Same count
+    # as the model's named messages (the usual case): pair them in order.
+    starts = [c for c, _w, followed in sampled if c and followed]
+    if starts and len(starts) == len(msgs):
+        for m, c in zip(msgs, starts):
+            m["hex"] = c
+        return _settle(msgs, known, vote, weight=3)
+    return _place(img, sampled, msgs, known, vote)
 
 
 def crop_line(img, band, pad=2):

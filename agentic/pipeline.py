@@ -307,14 +307,21 @@ class AgenticPipeline:
         if bands and bands[-1][1] >= img.height - 1:
             bands = bands[:-1]              # still scrolling in: read it next frame
         keys = [lines.line_key(lines.crop_line(img, band)) for band in bands]
-        # Bottom-up: chat only grows at the bottom, so the first line already
-        # read means everything above it was read too.
-        first_new = len(bands)
+        # Bottom-up. Anything already read at the very bottom is passed over
+        # first: a capture box can include something that never changes (a
+        # "Followers-Only Chat" bar, the edge of the input box). Stopping at
+        # it made every later frame look like "nothing new". Then the new
+        # lines are the unread ones above it, up to the first line already
+        # read: chat only grows at the bottom, so everything above was read.
+        end = len(bands)
+        while end > 0 and keys[end - 1] in self.seen:
+            end -= 1
+        if end == 0:
+            return []
+        first_new = end
         while first_new > 0 and keys[first_new - 1] not in self.seen:
             first_new -= 1
-        if first_new == len(bands):
-            return []
-        first_new = max(first_new, len(bands) - self.MAX_LINES)
+        first_new = max(first_new, end - self.MAX_LINES)
         for k in keys[:first_new]:
             self.seen.add(k)
         # The two lines above the new ones go along as context: a new line on
@@ -324,7 +331,7 @@ class AgenticPipeline:
         if bool(self.s.AGENT_YIELDS):
             ollama.FAST_PATH_IDLE.clear()      # new lines first: the agent waits
         try:
-            return self._process_new(img, bands[start:], keys[first_new:], start == 0)
+            return self._process_new(img, bands[start:end], keys[first_new:end], start == 0)
         finally:
             ollama.FAST_PATH_IDLE.set()
 
