@@ -30,14 +30,14 @@ _APP_FILES = {
     "config.py", "settings.py", "translator.py", "ocr.py", "gui.py",
     "main.py", "updater.py", "bootstrap.py", "setup_window.py",
     "review_log.py", "ko_testset.py", "languages.py", "spacing.py",
-    "gtranslate.py", "foreign.py",
+    "foreign.py",
     "requirements.txt", "README.md",
 }
 # The zip must contain these to count as a real build of this app.
 # languages.py is REQUIRED, not optional: ocr.py, main.py and gui.py all
 # import it, so a zip without it installs an app that dies on startup.
 _REQUIRED = {"main.py", "gui.py", "translator.py", "ocr.py", "languages.py",
-             "spacing.py", "gtranslate.py", "foreign.py"}
+             "spacing.py", "foreign.py"}
 
 # Bundled OCR weights live in a subfolder, so they can't be matched by
 # basename like the modules above. Members under this prefix are copied with

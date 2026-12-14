@@ -458,27 +458,6 @@ _ANSWERING = re.compile(
     r"|probably\b|that (?:sounds|seems) like\b|maybe it\b)", re.I)
 
 
-# Characters that ride along invisibly when a key is pasted from a web page,
-# a chat message or a PDF. An HTTP header is encoded as latin-1, so ANY of
-# these makes http.client raise
-#   UnicodeEncodeError: 'latin-1' codec can't encode character '​'
-# which reaches the user as an unreadable "latin" error that says nothing
-# about the real problem: the key has junk in it.
-_KEY_INVISIBLES = dict.fromkeys(
-    map(ord, "​‌‍﻿ ⁠"), None)
-_KEY_QUOTES = "\"'“”‘’«»"
-
-
-def clean_api_key(raw):
-    """Make a pasted key usable, or leave it visibly wrong.
-
-    Strips surrounding quotes, invisible characters and ALL whitespace — an
-    API key never legitimately contains any of them, so removing them can only
-    rescue a paste, never corrupt a valid key.
-    """
-    s = (raw or "").translate(_KEY_INVISIBLES)
-    s = s.strip().strip(_KEY_QUOTES).strip()
-    return "".join(ch for ch in s if not ch.isspace())
 
 
 def looks_unreliable(source, out, source_is_korean):
@@ -503,13 +482,6 @@ def looks_unreliable(source, out, source_is_korean):
     if (source or "").rstrip().endswith(("?", "？")) and _ANSWERING.match(out):
         return True                       # answered instead of translating
     return False
-
-
-def _scrub_key(text, key):
-    """Never let an API key reach a status bar, a log file, or review_log."""
-    if key and key in text:
-        text = text.replace(key, "<api key>")
-    return text
 
 
 def _fix_glued_apostrophe(text):
@@ -1110,96 +1082,3 @@ class Translator(_BaseTranslator):
         if any(n == self.model or n.startswith(self.model) for n in names):
             return True, "ready"
         return False, f"model '{self.model}' not pulled"
-
-
-class GeminiTranslator(Translator):
-    """Google Gemini instead of the local model, for the same pipeline.
-
-    Subclasses the Ollama translator on purpose: ONLY the network call
-    differs. Everything that makes this app's translations good — the verified
-    abbreviation tables, quoted-token protection, player-name protection,
-    Kiwi spacing upstream, the answering-instead-of-translating retry — is
-    shared. Measured why that matters: asked raw, the cheap model rendered
-    "gemi반갑고" as "nice to meet you" (dropping the person entirely),
-    "gemi다만듬?" as "gemini, are you there?", and "그거잘잡혀!?" as "Is that
-    laggy?!". Those are exactly the failures the local pipeline already fixes,
-    so a backend that bypassed it would be a downgrade dressed up as an
-    upgrade.
-
-    PRIVACY: this sends chat lines to Google. The local backend sends nothing
-    anywhere. gui.py says so next to the toggle; don't quietly drop that.
-    """
-
-    _BASE = "https://generativelanguage.googleapis.com/v1beta"
-
-    def __init__(self, api_key, model, source_lang, lang, timeout,
-                 retries=1, mt_mode=True, max_parallel=8, casual=True):
-        super().__init__(model, "", source_lang, lang, timeout,
-                         retries=retries, mt_mode=mt_mode,
-                         max_parallel=max_parallel, casual=casual)
-        self.api_key = clean_api_key(api_key)
-
-    def _complete(self, prompt, temperature):
-        if not self.api_key:
-            raise TranslatorError("no Gemini API key set")
-        if not self.api_key.isascii():
-            # Say what is actually wrong. Without this the failure surfaces as
-            # a raw latin-1 UnicodeEncodeError from deep inside http.client.
-            bad = sorted({ch for ch in self.api_key if not ch.isascii()})
-            raise TranslatorError(
-                "the Gemini API key contains characters that aren't valid in "
-                "a key (%s) — re-copy it from aistudio.google.com/apikey"
-                % ", ".join("U+%04X" % ord(c) for c in bad))
-        body = {
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "temperature": temperature,
-                # Generous because THINKING TOKENS COME OUT OF THIS BUDGET on
-                # the reasoning models. At 200 the answer was truncated
-                # mid-word ("Did you finish making everything, G") and one line
-                # came back untranslated, which looks like a bad translation
-                # rather than a budget problem.
-                "maxOutputTokens": 400,
-            },
-        }
-        req = urllib.request.Request(
-            f"{self._BASE}/models/{self.model}:generateContent",
-            data=json.dumps(body).encode("utf-8"),
-            method="POST",
-            # Header, not ?key= — keeps the secret out of URLs, which are the
-            # thing that ends up in logs and error messages.
-            headers={"x-goog-api-key": self.api_key,
-                     "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        if "error" in data:
-            raise TranslatorError(_scrub_key(str(data["error"].get("message", "")),
-                                             self.api_key))
-        return "".join(
-            part.get("text", "")
-            for cand in data.get("candidates", [])
-            for part in cand.get("content", {}).get("parts", []))
-
-    def warm_up(self, timeout=180):
-        return True          # nothing to load; the model lives on Google's side
-
-    def placement(self):
-        return None, "cloud (Gemini)"   # no VRAM story to report
-
-    def health_check(self):
-        if not self.api_key:
-            return False, "Gemini selected but no API key — open Settings"
-        try:
-            self._complete("Reply with the single word: ok", 0.0)
-        except urllib.error.HTTPError as e:
-            code = e.code
-            if code in (401, 403):
-                return False, "Gemini rejected that API key"
-            if code == 404:
-                return False, f"no such Gemini model: {self.model}"
-            if code == 429:
-                return False, "Gemini quota exceeded — try later or use the local model"
-            return False, f"Gemini error {code}"
-        except Exception as e:
-            return False, _scrub_key(f"Gemini unreachable: {e}", self.api_key)
-        return True, "ready"

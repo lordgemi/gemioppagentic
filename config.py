@@ -64,46 +64,10 @@ OCR_MIN_CONFIDENCE = 0.5
 OCR_CONTRAST_BOOST = False
 OCR_TEXT_CUTOFF = 110      # 0-255; pixels darker than this become black
 
-# --- Translator backend ------------------------------------------
-# "ollama" = local model only (nothing leaves this PC).
-# "gemini" = every line goes to Google's cloud API.
-# "split"  = local model reads incoming chat (high volume, free, offline);
-#            Gemini writes what YOU send (low volume, and it is the direction
-#            where mistakes are seen by other people). Measured on typed
-#            replies, local produced "자다 못 자" (nonsense) for "cant sleep",
-#            "바쁘었어" (wrong conjugation) for "i was busy" and "아직 안 돼"
-#            ("not allowed yet") for "not yet"; Gemini gave 잠이 안 와 /
-#            나 바빴어 / 아직 아님. ~8 clear wins, 3 ties, 1 loss over 15
-#            phrases. Costs one call per line you type, and nothing for
-#            reading chat.
-# "hybrid" = local model does the work; a line is sent to Gemini ONLY when the
-#            local answer fails a reliability check (empty, echoed the input,
-#            Korean left in the English, or answered a question instead of
-#            translating it). Cheapest useful mix: measured on a sample, 4 of
-#            5 lines needed no cloud call at all, and asking Gemini to CHECK a
-#            line costs MORE than asking it to translate one (296 vs 249
-#            tokens for 5 lines) because the draft has to be sent too — so
-#            when a line does need help it is re-translated, not reviewed.
-TRANSLATOR_BACKEND = "ollama"
-# Left EMPTY here on purpose and read from settings.json, which is gitignored
-# and is not included in the release zip. Never put a real key in this file:
-# updater.py fetches from a PUBLIC GitHub repo, so a key committed here is a
-# key published.
-GEMINI_API_KEY = ""
-# flash-lite is the cheapest tier and, run through this app's glossary/spacing
-# pipeline, matches the bigger models on real GunZ lines while costing a
-# fraction. Measured: raw it produced "gemini, are you there?" for
-# "gemi다만듬?"; through the pipeline, "Did gemi finish everything?".
-# Pinned to a specific lite model, not the "-latest" alias: Google hot-swaps
-# what -latest points to with only a 2-week notice, and a translation style
-# that silently changes one day is worse than one that is a little stale.
-# 3.5 over 2.5 for REGISTER, not accuracy — both get the words right, but 3.5
-# writes like chat ("You still up?", "you just gotta get used to it") where
-# 2.5 writes like prose ("Still not asleep?", "you'll just have to get used to
-# it"), and on "그거 잘 잡혀!?" only 3.5 inferred "Are your HITS registering".
-# Thinking-tier models were measured too: same or worse results for ~5.6x the
-# tokens and 3x the latency, so there is nothing above lite worth paying for.
-GEMINI_MODEL = "gemini-3.5-flash-lite"
+# --- Translator ---------------------------------------------------
+# Everything runs on the local models through Ollama: nothing leaves this PC
+# and nothing costs per-token money. (GemiOppa's Gemini / Google Translate
+# options were removed in GemiOppagentic.)
 # Must be one of the languages in languages.py — it selects the OCR
 # recognition model as well as the prompt. Korean is the only one whose
 # weights ship inside the app; the rest download on first use.
@@ -179,3 +143,8 @@ VISION_PARALLEL = 2             # lines read at once (Ollama serves 2 in paralle
 SKIP_ENGLISH = True             # English chat needs no subtitle
 AGENT_MAX_RETRIES = 5           # a fix cut off by new chat is retried this many times
 AGENT_YIELDS = True             # agent pauses while new lines are read (False = run side by side)
+
+# "Say something" box: what you type is translated FROM -> TO by the local
+# translator, and the result is copied to the clipboard when you press Enter.
+SAY_FROM = "English"
+SAY_TO = "Korean"

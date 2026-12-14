@@ -20,7 +20,6 @@ from ctypes import wintypes
 import threading
 
 import languages
-from translator import clean_api_key as _clean_api_key
 import collections
 
 from PySide6.QtCore import (Qt, QTimer, Signal, QAbstractNativeEventFilter, QRect,
@@ -240,6 +239,14 @@ class RegionPicker(QWidget):
         self._on_done(region)
 
 
+# Languages for the "say something" box (Hy-MT3 translates 100+; these are
+# the ones streams most often need).
+SAY_LANGUAGES = ["English", "Korean", "Japanese", "Chinese", "Traditional Chinese",
+                 "Spanish", "Portuguese", "French", "German", "Italian", "Russian",
+                 "Polish", "Turkish", "Vietnamese", "Indonesian", "Tagalog", "Thai",
+                 "Arabic", "Hindi", "Malay", "Dutch"]
+
+
 class TraceWindow(QWidget):
     """Live agent trace: what it noticed, which tool it chose, what came back,
     what it decided. This is what makes the agent visible on stage."""
@@ -399,25 +406,47 @@ class Overlay(QWidget):
         cv.setContentsMargins(8, 6, 8, 6)
         cv.setSpacing(5)
 
-        caption = QLabel(
-            "✎  SAY SOMETHING IN "
-            + languages.resolve(self.cfg.get("SOURCE_LANG")).name.upper())
-        self._compose_caption = caption
+        # "Say something": FROM -> TO, picked right here (local translator only).
+        say_row = QFrame(compose)
+        say_row.setStyleSheet("background: transparent; border: none;")
+        srl = QHBoxLayout(say_row)
+        srl.setContentsMargins(0, 0, 0, 0)
+        srl.setSpacing(4)
+        caption = QLabel("✎  SAY")
         caption.setStyleSheet(
             f"color: {_MUTED_FG}; font-size: 7.5pt; font-weight: bold; "
             f"letter-spacing: 1px; background: transparent; border: none;")
-        cv.addWidget(caption)
+        srl.addWidget(caption)
+        combo_css = (f"QComboBox {{ background-color: {_BG}; color: {_TEXT_FG}; "
+                     f"border: 1px solid {_COMPOSE_EDGE}; border-radius: 3px; "
+                     "padding: 1px 4px; font-size: 8pt; }")
+        self._say_from = QComboBox(say_row)
+        self._say_to = QComboBox(say_row)
+        for cb, key in ((self._say_from, "SAY_FROM"), (self._say_to, "SAY_TO")):
+            cb.addItems(SAY_LANGUAGES)
+            cur = str(self.cfg.get(key))
+            if cur not in SAY_LANGUAGES:
+                cb.addItem(cur)
+            cb.setCurrentText(cur)
+            cb.setStyleSheet(combo_css)
+            cb.setToolTip("You type in the left language; you get the right one, "
+                          "copied to the clipboard.")
+        self._say_from.currentTextChanged.connect(self._apply_say_langs)
+        self._say_to.currentTextChanged.connect(self._apply_say_langs)
+        swap = QPushButton("⇄", say_row)
+        swap.setFixedWidth(26)
+        swap.setToolTip("Swap languages")
+        swap.clicked.connect(self._swap_say_langs)
+        srl.addWidget(self._say_from, 1)
+        srl.addWidget(swap)
+        srl.addWidget(self._say_to, 1)
+        cv.addWidget(say_row)
 
         self._reverse_edit = QLineEdit(compose)
-        self._reverse_edit.setPlaceholderText(
-            "type English here, press Enter  ·  add -GT for Google Translate")
-        # Spelled out on hover too: the switch is useless if nobody knows it
-        # exists, and the placeholder disappears as soon as you start typing.
+        self._reverse_edit.setPlaceholderText("type here, press Enter: translated + copied")
         self._reverse_edit.setToolTip(
-            "Put -GT anywhere in the line to translate it with Google "
-            "Translate instead.\n"
-            "Useful when the usual translation looks wrong — it's a "
-            "different engine, not a better one.")
+            "Press Enter: your text is translated on this PC and the result is "
+            "copied, ready to paste into chat.")
         self._reverse_edit.setMinimumHeight(28)
         # A real, visible box — and it lights up on focus so it's obvious the
         # keyboard is going here and not into the game.
@@ -504,6 +533,10 @@ class Overlay(QWidget):
     def set_locked(self, locked):
         self.locked = locked
         self._apply_click_through(locked)
+        if not locked and getattr(self, "_reverse_edit", None) is not None:
+            self.raise_()
+            self.activateWindow()
+            self._reverse_edit.setFocus()
         if locked:
             self._lock_lbl.setText(f"\U0001F512 {self.cfg.HOTKEY} to unlock ")
         else:
@@ -704,46 +737,6 @@ class Overlay(QWidget):
         g.addWidget(self._model_edit, r, 1, 1, 3)
         r += 1
 
-        # --- cloud backend ------------------------------------------------
-        g.addWidget(QLabel("Translate with"), r, 0)
-        self._backend = QComboBox()
-        self._backend.addItems([
-            "Local model only (free, offline)",
-            "Local reads chat, Gemini writes what you send",
-            "Local + Gemini for hard lines (cheapest cloud)",
-            "Gemini for everything (most cloud usage)"])
-        self._backend.setCurrentIndex(
-            {"ollama": 0, "split": 1, "hybrid": 2, "gemini": 3}.get(
-                str(self.cfg.get("TRANSLATOR_BACKEND")).strip().lower(), 0))
-        self._backend.currentIndexChanged.connect(self._apply_translation)
-        g.addWidget(self._backend, r, 1, 1, 3)
-        r += 1
-
-        # Stated plainly and not buried: the local backend sends nothing
-        # anywhere, and this one does. That difference is the whole reason
-        # someone would want to know which is active.
-        note = QLabel("Gemini sends chat lines to Google and needs internet. "
-                      "The middle option only does so when the local model's "
-                      "answer looks wrong. Local-only sends nothing.")
-        note.setWordWrap(True)
-        note.setStyleSheet(f"color: {_MUTED_FG}; font-size: 9pt;")
-        g.addWidget(note, r, 0, 1, 4)
-        r += 1
-
-        g.addWidget(QLabel("Gemini API key"), r, 0)
-        self._gemini_key = QLineEdit(str(self.cfg.get("GEMINI_API_KEY")))
-        # Masked so a key can't be read off a stream or a screenshot - this
-        # app is literally used while sharing a screen.
-        self._gemini_key.setEchoMode(QLineEdit.Password)
-        self._gemini_key.setPlaceholderText("aistudio.google.com/apikey")
-        self._gemini_key.editingFinished.connect(self._apply_translation)
-        g.addWidget(self._gemini_key, r, 1, 1, 3)
-        r += 1
-
-        g.addWidget(QLabel("Gemini model"), r, 0)
-        self._gemini_model = QLineEdit(str(self.cfg.get("GEMINI_MODEL")))
-        self._gemini_model.editingFinished.connect(self._apply_translation)
-        g.addWidget(self._gemini_model, r, 1, 1, 3)
         return sec
 
     # ----- self-update ---------------------------------------------------
@@ -815,7 +808,18 @@ class Overlay(QWidget):
         self._schedule_save()
 
     def _schedule_save(self):
-        self._save_timer.start(500)
+        # The timer belongs to the Settings window, but the From/To dropdowns
+        # sit on the overlay and can change before Settings is ever opened.
+        timer = getattr(self, "_save_timer", None)
+        try:
+            if timer is None or not timer.parent():
+                raise RuntimeError
+            timer.start(500)
+        except RuntimeError:
+            self._save_timer = QTimer(self)
+            self._save_timer.setSingleShot(True)
+            self._save_timer.timeout.connect(self._do_save)
+            self._save_timer.start(500)
 
     def _do_save(self):
         try:
@@ -877,23 +881,12 @@ class Overlay(QWidget):
                 self._src_lang.currentText()).name,
             "TARGET_LANG": self._tgt_lang.text().strip() or "English",
             "OLLAMA_MODEL": self._model_edit.text().strip(),
-            "TRANSLATOR_BACKEND": ("ollama", "split", "hybrid", "gemini")[
-                self._backend.currentIndex()],
-            # Cleaned at the point of entry, not just before use: a pasted
-            # key routinely carries curly quotes or a zero-width space, and an
-            # HTTP header is latin-1 so any of them fails the request.
-            "GEMINI_API_KEY": _clean_api_key(self._gemini_key.text()),
-            "GEMINI_MODEL": self._gemini_model.text().strip() or "gemini-2.5-flash-lite",
         }
         changed = {k for k, v in wanted.items() if v != str(self.cfg.get(k))}
         if not changed:
             return
         for k in changed:
             self.cfg.set(k, wanted[k])
-        if "SOURCE_LANG" in changed and getattr(self, "_compose_caption", None):
-            self._compose_caption.setText(
-                "✎  SAY SOMETHING IN "
-                + languages.resolve(wanted["SOURCE_LANG"]).name.upper())
         self._schedule_save()
         if self._on_save:
             try:
@@ -925,7 +918,43 @@ class Overlay(QWidget):
         except RuntimeError:
             pass
 
-    # ----- reverse translation (English -> Korean) ---------------------------
+    # ----- "say something": FROM -> TO, copied on Enter ----------------------
+    def _apply_say_langs(self, *_):
+        if self._building:
+            return
+        changed = set()
+        for cb, key in ((self._say_from, "SAY_FROM"), (self._say_to, "SAY_TO")):
+            if cb.currentText() != str(self.cfg.get(key)):
+                self.cfg.set(key, cb.currentText())
+                changed.add(key)
+        if changed:
+            self._schedule_save()
+            self._reverse_edit.setFocus()
+
+    def _swap_say_langs(self):
+        a, b = self._say_from.currentText(), self._say_to.currentText()
+        self._building = True
+        try:
+            self._say_from.setCurrentText(b)
+            self._say_to.setCurrentText(a)
+        finally:
+            self._building = False
+        self._apply_say_langs()
+
+    def changeEvent(self, event):
+        """Whenever the overlay becomes the active window (clicked, or
+        unlocked with the hotkey), the keyboard goes to the typing box."""
+        super().changeEvent(event)
+        try:
+            from PySide6.QtCore import QEvent
+            if (event.type() == QEvent.ActivationChange and self.isActiveWindow()
+                    and not self.locked and not self._reverse_edit.hasFocus()
+                    and not isinstance(QApplication.focusWidget(), (QComboBox, QLineEdit))):
+                self._reverse_edit.setFocus()
+        except (AttributeError, RuntimeError):
+            pass
+
+    # ----- reverse translation -----------------------------------------------
     def set_reverse_handler(self, fn):
         """fn(english_text) — called on the GUI thread; it should do the actual
         translation OFF-thread and come back via show_reverse()."""
@@ -942,14 +971,14 @@ class Overlay(QWidget):
         self.set_status(f"translating: {text[:40]}…")
         handler(text)
 
-    def show_reverse(self, english, korean):
-        """Put the Korean in the result line under the input box. Stays out of
-        the chat feed on purpose, and isn't auto-copied — the Copy button (or
-        selecting the text) does that, so the clipboard is never clobbered
-        behind your back mid-game."""
-        self._reverse_result.setText(korean)
-        self._copy_btn.setEnabled(bool(korean))
-        self.set_status("ready — press Copy", ok=True)
+    def show_reverse(self, original, translated):
+        """Show the translation under the box and copy it: pressing Enter is
+        the request to get it onto the clipboard, ready to paste into chat."""
+        self._reverse_result.setText(translated)
+        self._copy_btn.setEnabled(bool(translated))
+        if translated:
+            self._copy_reverse()
+            self.set_status("copied — paste it into chat (Ctrl+V)", ok=True)
 
     def _copy_reverse(self):
         text = self._reverse_result.text().strip()

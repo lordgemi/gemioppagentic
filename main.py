@@ -21,13 +21,12 @@ import collections
 import unicodedata
 
 from settings import Settings, TRANSLATOR_KEYS
-from translator import Translator, GeminiTranslator, TranslatorError
+from translator import Translator, TranslatorError
 from gui import Overlay
 import ocr
 import foreign
 import languages
 import spacing
-import gtranslate
 import review_log
 
 # GunZ chat is always "Username : message" (system lines like clan-login
@@ -79,106 +78,62 @@ class App:
         the prompt and the script filter all read it from."""
         return languages.resolve(self.settings.SOURCE_LANG)
 
-    def _build_translator(self, reverse=False):
-        """reverse=True swaps the languages, for typing English at the game."""
+    def _local_model(self):
+        """The translator model: Hy-MT3 in the agentic pipeline (1.8B in gaming
+        mode), the classic GemiOppa model otherwise. Always local."""
         s = self.settings
-        mt = "-mt" in str(s.OLLAMA_MODEL).lower()
-        source = self.lang().name
-        src, dst = (s.TARGET_LANG, source) if reverse else (source, s.TARGET_LANG)
-        backend = str(s.TRANSLATOR_BACKEND).strip().lower()
-        has_key = bool(str(s.GEMINI_API_KEY or "").strip())
-        if backend == "split":
-            # Cloud only for the direction the user SENDS. Reading chat stays
-            # local: it is the high-volume direction and the local model is
-            # good at it, so this keeps API usage to a few lines a session.
-            # Without a key there is nothing to split to, so stay local.
-            if reverse and has_key:
-                return GeminiTranslator(s.GEMINI_API_KEY, s.GEMINI_MODEL, src, dst,
-                                        s.TRANSLATE_TIMEOUT,
-                                        retries=s.TRANSLATE_RETRIES, mt_mode=True,
-                                        casual=bool(s.CASUAL_TONE))
-            return Translator(s.OLLAMA_MODEL, s.OLLAMA_URL, src, dst,
-                              s.TRANSLATE_TIMEOUT, keep_alive=s.OLLAMA_KEEP_ALIVE,
-                              retries=s.TRANSLATE_RETRIES, mt_mode=mt,
-                              casual=bool(s.CASUAL_TONE))
-        if backend == "hybrid":
-            local = Translator(s.OLLAMA_MODEL, s.OLLAMA_URL, src, dst,
-                               s.TRANSLATE_TIMEOUT,
-                               keep_alive=s.OLLAMA_KEEP_ALIVE,
-                               retries=s.TRANSLATE_RETRIES, mt_mode=mt,
-                               casual=bool(s.CASUAL_TONE))
-            if has_key:
-                reviewer = GeminiTranslator(
-                    s.GEMINI_API_KEY, s.GEMINI_MODEL, src, dst,
-                    s.TRANSLATE_TIMEOUT, retries=0, mt_mode=True,
-                    casual=bool(s.CASUAL_TONE))
-                reviewer.known_names = local.known_names
-                # reviewer.reviewer stays None — no recursion.
-                local.reviewer = reviewer
-            return local
-        if backend == "gemini":
-            # Same class hierarchy, so the glossary/name/spacing pipeline and
-            # every retry rule apply identically — only the network call
-            # differs. mt_mode is forced on: the numbered-batch prompt exists
-            # for the local model's quirks and buys nothing here.
-            return GeminiTranslator(s.GEMINI_API_KEY, s.GEMINI_MODEL, src, dst,
-                                    s.TRANSLATE_TIMEOUT,
-                                    retries=s.TRANSLATE_RETRIES, mt_mode=True,
-                                    casual=bool(s.CASUAL_TONE))
-        return Translator(s.OLLAMA_MODEL, s.OLLAMA_URL, src, dst,
-                          s.TRANSLATE_TIMEOUT, keep_alive=s.OLLAMA_KEEP_ALIVE,
-                          retries=s.TRANSLATE_RETRIES, mt_mode=mt,
-                          casual=bool(s.CASUAL_TONE))
+        if str(getattr(s, "PIPELINE", "classic")).lower() == "agentic":
+            return s.GAMING_TRANSLATOR if bool(s.GAMING_MODE) else s.AGENT_TRANSLATOR
+        return s.OLLAMA_MODEL
 
-    def translate_outgoing(self, english):
-        """English -> Korean for something the user wants to SAY. Called on the
-        GUI thread, so the network call goes to a worker."""
-        # Typing "-GT" anywhere in the line routes THIS message to Google
-        # Translate instead, bypassing the glossary and both models. A per
-        # message switch rather than a setting, so a line that came out wrong
-        # can be retried against a different engine without leaving the game.
-        use_gt = gtranslate.wanted(english)
-        if use_gt:
-            english = gtranslate.strip_marker(english)
-            if not english:
-                self.overlay.set_status("nothing to translate", ok=False)
-                return
+    def _build_translator(self, reverse=False, src=None, dst=None):
+        """A local Ollama translator. reverse=True: the 'say something' box,
+        translating SAY_FROM -> SAY_TO (both picked next to the box)."""
+        s = self.settings
+        if reverse:
+            src, dst = s.SAY_FROM, s.SAY_TO
+        src = src or self.lang().name
+        dst = dst or s.TARGET_LANG
+        model = self._local_model()
+        mt = reverse or "-mt" in str(model).lower() or "hy-mt" in str(model).lower()
+        return Translator(model, s.OLLAMA_URL, src, dst, s.TRANSLATE_TIMEOUT,
+                          keep_alive=s.OLLAMA_KEEP_ALIVE, retries=s.TRANSLATE_RETRIES,
+                          mt_mode=mt, casual=bool(s.CASUAL_TONE))
+
+    def translate_outgoing(self, text):
+        """Something the user wants to SAY: SAY_FROM -> SAY_TO with the local
+        translator. Called on the GUI thread, so the model call goes to a worker;
+        the result comes back through show_reverse(), which copies it."""
+        s = self.settings
+        src, dst = s.SAY_FROM, s.SAY_TO
+        if src == dst:
+            self.overlay.set_status("From and To are the same language", ok=False)
+            return
+        key = (self._local_model(), src, dst)
+        if getattr(self, "_say_key", None) != key:
+            self.reverse_translator = self._build_translator(reverse=True)
+            self._say_key = key
+        tr = self.reverse_translator
 
         def _run():
-            if use_gt:
-                try:
-                    translated = gtranslate.translate(
-                        english,
-                        target=gtranslate.code_for(self.lang().ocr_lang))
-                except gtranslate.GoogleTranslateError as e:
-                    # Don't silently fall back to the other engine: the point
-                    # of asking for Google was to see what GOOGLE says.
-                    self.overlay.set_status(
-                        f"Google Translate unavailable: {e}", ok=False)
-                    return
-                self.overlay.call_soon(
-                    lambda: self.overlay.show_reverse(english, translated))
-                self.overlay.set_status("translated with Google Translate", ok=True)
-                return
             try:
-                translated = self.reverse_translator.translate_batch([english])[0]
+                translated = tr.translate_batch([text])[0]
             except TranslatorError as e:
-                self.overlay.set_status(f"reverse translate failed: {e}", ok=False)
+                self.overlay.set_status(f"translate failed: {e}", ok=False)
+                self._recover_ollama(e)
                 return
-            # translate_batch falls back to returning the input when the model
-            # gives nothing usable. Say so instead of presenting the English
-            # back as though it were the Korean.
-            lang = self.lang()
-            if translated.strip() == english.strip() or not lang.has_text(translated):
-                # Either echoed the input, or produced none of the target script.
-                review_log.record("untranslated",
-                                  direction=f"en->{lang.ocr_lang}",
-                                  source=english, output=translated)
-                self.overlay.set_status(
-                    "couldn't translate that — try rephrasing", ok=False)
+            # translate_batch hands the input back when the model gave nothing
+            # usable. Say so instead of presenting it as a translation.
+            target = languages.resolve(dst) if dst in languages.DISPLAY_NAMES or \
+                languages.resolve(dst).name == dst else None
+            no_script = (target is not None and target.script_differs_from_english
+                         and not target.has_text(translated))
+            if not translated.strip() or translated.strip() == text.strip() or no_script:
+                review_log.record("untranslated", direction=f"{src}->{dst}",
+                                  source=text, output=translated)
+                self.overlay.set_status("couldn't translate that — try rephrasing", ok=False)
                 return
-            self.overlay.call_soon(
-                lambda: self.overlay.show_reverse(english, translated))
+            self.overlay.call_soon(lambda: self.overlay.show_reverse(text, translated))
         threading.Thread(target=_run, daemon=True).start()
 
     def _recover_ollama(self, err):

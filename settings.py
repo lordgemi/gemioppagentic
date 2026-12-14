@@ -13,11 +13,10 @@ GENERAL_KEYS = ["POLL_SECONDS", "ALWAYS_ON_TOP", "WINDOW_ALPHA", "HOTKEY",
                 "SHOW_ORIGINAL", "FONT_SIZE", "OCR_CONTRAST_BOOST"]
 # Translation settings (their own panel section).
 TRANSLATION_KEYS = ["SOURCE_LANG", "TARGET_LANG", "OLLAMA_MODEL", "CASUAL_TONE",
-                    "TRANSLATOR_BACKEND", "GEMINI_API_KEY", "GEMINI_MODEL",
                     "TRANSLATE_FOREIGN"]
 # Everything persisted to settings.json.
 PERSIST_KEYS = GENERAL_KEYS + TRANSLATION_KEYS + [
-    "PIPELINE", "GAMING_MODE", "CHANNEL", "SHOW_TRACE", "PADDLE_SECOND_OPINION",
+    "SAY_FROM", "SAY_TO", "PIPELINE", "GAMING_MODE", "CHANNEL", "SHOW_TRACE", "PADDLE_SECOND_OPINION",
     "CAPTURE_REGION", "WINDOW_GEOMETRY"]
 
 # Changing any of these rebuilds the translator (handled in main.py).

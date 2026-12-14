@@ -41,6 +41,12 @@ Start **GemiOppagentic**, click the gear, choose "Select chat region…" and dra
 a box around the stream's chat. Lines appear about half a second after they
 show up in chat. Fixed lines are marked ✎ (hover to see why).
 
+To write in chat yourself: pick the two languages next to the typing box
+(From ⇄ To), type, press **Enter**. The translation is made on your PC and
+copied to the clipboard: paste it into the stream's chat with Ctrl+V. When the
+overlay is active (or you unlock it with the hotkey) the cursor is already in
+the box. No cloud translation, no API keys, no paid tokens.
+
 Options are in `config.py` (copy any of them into `settings.json` to override):
 
 | Setting | Default | What it does |
