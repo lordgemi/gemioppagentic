@@ -97,6 +97,35 @@ def _stream(req, timeout):
     return out
 
 
+def chat_lines(model, messages, on_line, num_predict=400, keep_alive="30m", timeout=60, url=URL):
+    """Foreground streamed /api/chat: on_line(text) is called for every line
+    of the reply the moment it is complete, so the caller can act on the
+    first chat message while the model is still writing the rest.
+    Returns (full text, seconds)."""
+    body = {"model": model, "messages": messages, "stream": True, "think": False,
+            "keep_alive": keep_alive, "options": {"temperature": 0, "num_predict": num_predict}}
+    req = urllib.request.Request(url + "/api/chat", json.dumps(body).encode(),
+                                 {"Content-Type": "application/json"})
+    t0, buf, full = time.perf_counter(), "", []
+    r = urllib.request.urlopen(req, timeout=timeout)
+    try:
+        for raw in r:
+            if not raw.strip():
+                continue
+            piece = (json.loads(raw).get("message") or {}).get("content") or ""
+            full.append(piece)
+            buf += piece
+            while "\n" in buf:
+                line, buf = buf.split("\n", 1)
+                if line.strip():
+                    on_line(line)
+    finally:
+        r.close()
+    if buf.strip():
+        on_line(buf)
+    return "".join(full), time.perf_counter() - t0
+
+
 def tool_args(call):
     args = call.get("function", {}).get("arguments") or {}
     if isinstance(args, str):

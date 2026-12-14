@@ -36,6 +36,9 @@ class StubOverlay:
             return
         print(f'FIX   #{rid:<3} ✎ {text}   ({note})', flush=True)
 
+    def set_row_color(self, rid, color):
+        print(f'COLOR #{rid:<3} {color}', flush=True)
+
     def trace(self, rid, kind, text):
         print(f'      #{rid:<3} [{kind}] {text}', flush=True)
 

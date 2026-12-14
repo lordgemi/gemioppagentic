@@ -294,6 +294,7 @@ class Overlay(QWidget):
     # GemiOppagentic: in-place fixes and the agent trace
     _updateSignal = Signal(int, str, str)
     _completeSignal = Signal(int, str, str)
+    _colorSignal = Signal(int, str)
     _traceSignal = Signal(int, str, str)
     _agentStatsSignal = Signal(str)
 
@@ -319,6 +320,7 @@ class Overlay(QWidget):
         self._invokeSignal.connect(lambda fn: fn())
         self._updateSignal.connect(self._render_update)
         self._completeSignal.connect(self._render_complete)
+        self._colorSignal.connect(self._render_color)
         self._traceSignal.connect(self._render_trace)
         self._agentStatsSignal.connect(self._render_agent_stats)
         self._trace_win = None
@@ -1069,6 +1071,22 @@ class Overlay(QWidget):
     def set_agent_stats(self, text):
         self._agentStatsSignal.emit(text)
 
+    def set_row_color(self, row_id, color):
+        """Thread-safe: give a shown line's username its colour (known once
+        the whole read is finished)."""
+        if re.fullmatch(r"#[0-9a-fA-F]{6}", color or ""):
+            self._colorSignal.emit(int(row_id), color)
+
+    def _render_color(self, row_id, color):
+        for entry in self._rows:
+            if entry.get("id") == row_id:
+                entry["color"] = color
+                entry["widget"].setText(self._row_html(entry["original"], entry["user"],
+                                                       entry["text"], entry["zebra"],
+                                                       fixed=bool(entry.get("fixed")),
+                                                       color=color))
+                break
+
     def _render_complete(self, row_id, text, original):
         for entry in self._rows:
             if entry.get("id") == row_id:
@@ -1080,7 +1098,7 @@ class Overlay(QWidget):
     def _render_update(self, row_id, text, note):
         for entry in self._rows:
             if entry.get("id") == row_id:
-                entry["text"] = text
+                entry["text"], entry["fixed"] = text, True
                 entry["widget"].setText(self._row_html(entry["original"], entry["user"], text,
                                                        entry["zebra"], fixed=True,
                                                        color=entry.get("color")))

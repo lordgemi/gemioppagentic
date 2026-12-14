@@ -108,8 +108,7 @@ class AgenticPipeline:
         self.seen = lines.SeenLines()
         self._mt_cache = collections.OrderedDict()
         self._frame_no = 0
-        self._line_heights = collections.deque(maxlen=400)   # learns the chat's font size
-        self._gaps = collections.deque(maxlen=400)           # ...and its message spacing
+        self._name_colours = {}             # username -> '#rrggbb', kept for the session
         self.crops = collections.OrderedDict()
         self._translators = {}
         self._tl_lock = threading.Lock()
@@ -266,12 +265,17 @@ class AgenticPipeline:
         return bool(difflib.get_close_matches(tok, names, n=1, cutoff=0.75)) or \
             bool(re.fullmatch(r"@?[A-Za-z0-9_]{3,25}_", tok))
 
-    def _completes(self, user, msg):
+    def _completes(self, user, msg, tail=False):
         """A message read while its last line was still scrolling into view
         was shown cut short ("Salmon con verduras para que" without "veas").
         When the whole message turns up, it completes that line in place
         instead of being dropped as a repeat. -> the earlier entry or None."""
         m = _norm(msg)
+        if tail:
+            # Only the continuation was read: it belongs to the last message
+            # shown, if that one sat at the bottom edge.
+            last = self.session.lines[-1] if self.session.lines else None
+            return last if last is not None and last.get("at_edge") else None
         for e in reversed(self.session.lines[-15:]):
             if not e.get("at_edge"):
                 continue                    # it had room below: it was complete
@@ -281,51 +285,59 @@ class AgenticPipeline:
                 return e
         return None
 
+    # Newest lines read per call: bounds the first read (a full screen of old
+    # chat) to ~2 s. Older lines are marked read without reading them.
+    MAX_LINES = 18
+    CONTEXT_LINES = 2
+
     def process_frame(self, img):
         """One captured chat image -> new messages on the overlay. Returns entries.
 
-        Lines are grouped into whole messages first (a wrapped message is one
-        message, not one per screen line). A message is new when any of its
-        lines has pixels never seen before; one that only scrolled is skipped."""
+        Pixels only find text lines and fingerprint them (a line that just
+        scrolled has the same pixels, so it isn't read again). Everything
+        below the last line already read goes to the vision model in ONE
+        crop, and the model decides what the messages are: where each starts
+        and ends, badges, reply quotes, emote-only messages, system notices.
+        No layout rules per site."""
         bands = lines.find_bands(img)
-        new = []
-        # Bottom-up: chat only grows at the bottom, so the first message that
-        # was already read means everything above it was read too. Stopping
-        # there also keeps an old message from being re-read when its pixels
-        # shift a little (hover highlight, see-through chat over video).
-        for g in reversed(lines.group_messages(img, bands, self._line_heights, self._gaps)):
-            if g["cut_bottom"]:
-                continue                    # still scrolling in: read it next frame
-            keys = [lines.line_key(lines.crop_line(img, band)) for band in g["bands"]]
-            if all(k in self.seen for k in keys):
-                break                       # already translated: stop looking up
-            if g["cut_top"]:                # its start scrolled away: never read it
-                for k in keys:
-                    self.seen.add(k)
-                continue
-            near_edge = img.height - g["bottom"] <= 2 * (g["bands"][-1][1] - g["bands"][-1][0])
-            new.append((keys, lines.crop_group(img, g), lines.name_color(img, g),
-                        near_edge and not new))   # only the lowest message can be cut short
-        new.reverse()                       # back to chat order (top to bottom)
-        if not new:
+        if bands and bands[-1][1] >= img.height - 1:
+            bands = bands[:-1]              # still scrolling in: read it next frame
+        keys = [lines.line_key(lines.crop_line(img, band)) for band in bands]
+        # Bottom-up: chat only grows at the bottom, so the first line already
+        # read means everything above it was read too.
+        first_new = len(bands)
+        while first_new > 0 and keys[first_new - 1] not in self.seen:
+            first_new -= 1
+        if first_new == len(bands):
             return []
+        first_new = max(first_new, len(bands) - self.MAX_LINES)
+        for k in keys[:first_new]:
+            self.seen.add(k)
+        # The two lines above the new ones go along as context: a new line on
+        # its own ("veas") can't say whose message it continues. Messages
+        # already shown come back as repeats and are skipped.
+        start = max(0, first_new - self.CONTEXT_LINES)
         if bool(self.s.AGENT_YIELDS):
             ollama.FAST_PATH_IDLE.clear()      # new lines first: the agent waits
         try:
-            return self._process_new(new)
+            return self._process_new(img, bands[start:], keys[first_new:], start == 0)
         finally:
             ollama.FAST_PATH_IDLE.set()
 
-    def _process_new(self, new):
-        """Newest first, streamed: the bottom message is read and translated
-        first, and each message is shown the moment it is done. Older ones
-        then slot in above it, in chat order (the overlay sorts by "order").
-        Message i translates while message i+1 is being read. Reads run one
-        at a time: two at once on the same model measured no faster."""
+    def _process_new(self, img, bands, keys, from_top):
+        """Read the new lines in one streamed call. Each message is handled
+        the moment the model has written it: translated in parallel and shown
+        as soon as it is done (the overlay keeps chat order)."""
         t0 = time.perf_counter()
         learned = self.learner.entries()
-        slots, out = [], []                       # slots: [item, future] in chat order
-        lock = threading.Lock()
+        out, lock, futs, got = [], threading.Lock(), [], []
+        finished = threading.Semaphore(0)        # one release per translated message
+        top = max(0, bands[0][0] - 2)
+        bottom = min(img.height, bands[-1][1] + 2)
+        crop = img.crop((0, top, img.width, bottom))
+        rel = [(a - top, b - top) for a, b in bands]
+        self._frame_no += 1
+        frame = self._frame_no
 
         def work(it):
             short = slang_lexicon.whole_line(it["msg"], learned)
@@ -334,53 +346,72 @@ class AgenticPipeline:
             eng, mconf = self.translate(it["user"], it["msg"], it["lang"])
             return eng, mconf, "translator"
 
-        def flush(_f=None):
-            with lock:
-                for slot in [x for x in slots if x[1].done()]:
-                    slots.remove(slot)
-                    it, fut = slot
-                    try:
-                        res = fut.result()
-                    except Exception:
-                        continue
+        def done(it, fut):
+            try:
+                res = fut.result()
+                with lock:
                     e = self._show(it, *res)
                     if e is not None:
+                        e["at_edge"] = bool(it["ref"].get("at_edge"))
+                        it["ref"]["entry"] = e
                         out.append(e)
-
-        self._frame_no += 1
-        for gi in range(len(new) - 1, -1, -1):      # bottom (newest) message first
-            keys, crop, color, at_edge = new[gi]
-            found, conf, _sec = self.reader.read_messages(crop)
-            for k in keys:
-                self.seen.add(k)
-            for mi, (name, msg) in enumerate(found):
-                user = self.viewers.resolve(name) if name else None
-                if not msg.strip() or self._is_name_only(name, msg):
-                    continue
-                earlier = self._completes(user, msg)
-                if earlier is not None:
-                    self.pool.submit(self._complete_line, earlier, msg)
-                    continue
-                if self._is_repeat(user, msg):
-                    continue
-                lang, sure = langid.detect(msg, self.viewers.main_language(user))
-                self.viewers.note(user, lang, msg)
-                if lang == "English" and bool(self.s.SKIP_ENGLISH):
-                    continue
-                it = dict(user=user, msg=msg, lang=lang, sure=sure, conf=conf, crop=crop,
-                          order=(self._frame_no, gi, mi), at_edge=at_edge,
-                          color=color if mi == 0 else None)
-                fut = self.pool.submit(work, it)
-                with lock:
-                    slots.append([it, fut])
-                fut.add_done_callback(flush)
-        for _it, fut in list(slots):
-            try:
-                fut.result()
             except Exception:
                 pass
-        flush()
-        self.overlay.set_status(f"{len(new)} new line(s) in {time.perf_counter() - t0:.2f}s", ok=True)
+            finally:
+                finished.release()
+
+        def on_message(mi, m):
+            got.append(m)
+            msg, name = m["text"].strip(), m["name"]
+            if m["kind"] == "cut" or self._is_name_only(name, msg):
+                return              # its start is above what was read (old chat)
+            user = self.viewers.resolve(name) if name else None
+            earlier = self._completes(user, msg)
+            if earlier is not None:
+                self.pool.submit(self._complete_line, earlier, msg)
+                return
+            if self._is_repeat(user, msg):
+                return              # a context line, or a message already shown
+            lang, sure = langid.detect(msg, self.viewers.main_language(user))
+            self.viewers.note(user, lang, msg)
+            if lang == "English" and bool(self.s.SKIP_ENGLISH):
+                return
+            # A user seen before gets their colour now; a new user's colour is
+            # filled in when the read is finished (the whole read aligns better
+            # than a half-streamed one).
+            votes = self._name_colours.get(user)
+            it = dict(user=user, msg=msg, lang=lang, sure=sure, conf=1.0, crop=crop,
+                      order=(frame, mi, 0), at_edge=False,
+                      color=max(votes, key=votes.get) if votes else None)
+            it["ref"] = m
+            fut = self.pool.submit(work, it)
+            fut.add_done_callback(lambda f, it=it: done(it, f))
+            futs.append(fut)
+
+        found, _sec = self.reader.read_region(crop, len(rel), on_message)
+        for k in keys:
+            self.seen.add(k)
+        # Only the bottom message can still be scrolling in: mark it so it can
+        # be completed when the rest of it shows up.
+        last_msg = next((m for m in reversed(found) if m["kind"] == "msg"), None)
+        with lock:
+            if last_msg is not None:
+                last_msg["at_edge"] = True
+                if last_msg.get("entry") is not None:      # already on screen
+                    last_msg["entry"]["at_edge"] = True
+        for _ in futs:
+            finished.acquire()                  # every message shown (callbacks done)
+        # Colours from the finished read, voted per user over the session.
+        named = [dict(m, name=self.viewers.resolve(m["name"])) if m.get("name") else dict(m)
+                 for m in found]
+        lines.assign_colours(crop, rel, named, self._name_colours, vote=True)
+        for m, nm in zip(found, named):
+            e = m.get("entry")
+            if e is not None and nm.get("hex") and e.get("color") != nm["hex"]:
+                e["color"] = nm["hex"]
+                self.overlay.set_row_color(e["id"], nm["hex"])
+        self.overlay.set_status(f"{len(found)} message(s) read in {time.perf_counter() - t0:.2f}s",
+                                ok=True)
         return out
 
     def _complete_line(self, e, msg):
@@ -403,6 +434,7 @@ class AgenticPipeline:
         self.crops[e["id"]] = it["crop"]
         while len(self.crops) > 200:
             self.crops.popitem(last=False)
+        e["color"] = it.get("color")
         self.overlay.enqueue({"id": e["id"], "original": it["msg"], "user": it["user"],
                               "text": eng, "order": it["order"], "color": it.get("color")})
         if how == "translator":

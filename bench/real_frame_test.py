@@ -16,6 +16,11 @@ class ColorOverlay(StubOverlay):
     def set_status(self, *a, **k):
         pass
 
+    def set_row_color(self, rid, color):
+        for ev in self.rows.values():
+            if ev["id"] == rid:
+                ev["color"] = color
+
 
 for path in sys.argv[1:] or sorted(glob.glob(os.path.join(HERE, "real", "*.png"))):
     app = types.SimpleNamespace(settings=StubSettings(), overlay=ColorOverlay(), stop_evt=threading.Event())

@@ -51,16 +51,6 @@ def _pictures(mask):
     return [b for b in blobs if b[3] >= 1.3 * word_h and (b[1] - b[0]) >= 0.6 * b[3]]
 
 
-def _left_height(mask):
-    """Ink height of the first blob of a line (40 px at most)."""
-    cols = np.nonzero(mask.any(axis=0))[0]
-    if not len(cols):
-        return 0
-    left = mask[:, cols.min():cols.min() + 40]
-    rows = np.nonzero(left.any(axis=1))[0]
-    return int(rows.max() - rows.min() + 1) if len(rows) else 0
-
-
 def _colored(px):
     """Mostly coloured (a username), not white/grey text? ClearType fringes
     are coloured even on white text, so only the letters' bright core counts."""
@@ -70,26 +60,6 @@ def _colored(px):
     med = np.median(px[mx >= np.percentile(mx, 60)], axis=0)
     # Measured: white words 0.07-0.15, usernames 0.38-0.85, links ~0.45.
     return (med.max() - med.min()) / max(med.max(), 1) >= 0.3
-
-
-def _starts_message(arr, mask, text_h):
-    """Does this line begin a chat message? Looks at the start of the line:
-    badges (pictures taller than text) or a coloured name, optionally after
-    one short white timestamp ("4:25"). A wrapped line starts with ordinary
-    white words, even when an emote follows them."""
-    blobs = _blobs(mask)
-    plain = 0
-    for x0, x1, top, bh in blobs[:4]:
-        if bh >= 1.2 * text_h and (x1 - x0) >= 0.6 * bh:
-            return True                               # badge before the name
-        if (x1 - x0) <= 16 * text_h and _colored(arr[:, x0:x1][mask[:, x0:x1]]):
-            return True                               # coloured username (a link
-                                                      # running across the line is not)
-        if plain == 0 and (x1 - x0) <= 3 * text_h:   # a short timestamp first
-            plain += 1
-            continue
-        return False
-    return False
 
 
 def find_bands(img, min_h=6):
@@ -124,146 +94,149 @@ def find_bands(img, min_h=6):
     return out
 
 
-def _message_gap(bands, text_h, gap_history):
-    """The spacing that separates two messages, learned from this chat.
-
-    Every chat site spaces wrapped lines tighter than separate messages, but
-    by different amounts, so no fixed number. Gaps seen so far fall into two
-    clusters (two-means); the threshold is the midpoint. Until enough gaps
-    were seen, ~one text height is the starting guess."""
-    gaps = [b[0] - a[1] for a, b in zip(bands, bands[1:]) if b[0] - a[1] > 0]
-    pool = list(gap_history or []) + gaps
-    if gap_history is not None:
-        gap_history.extend(gaps)
-    guess = max(4, round(0.92 * text_h))
-    if len(pool) < 12:
-        return guess
-    pool = sorted(pool)
-    lo, hi = pool[0], pool[-1]
-    if hi - lo < 4:
-        return guess                      # one cluster only: no information
-    for _ in range(20):                   # two-means on 1-D gaps
-        mid = (lo + hi) / 2
-        a = [g for g in pool if g <= mid] or [lo]
-        b = [g for g in pool if g > mid] or [hi]
-        lo, hi = sum(a) / len(a), sum(b) / len(b)
-    # Gap alone only decides when it is clearly a message gap (near the
-    # message cluster's mean). Ambiguous gaps defer to what the line starts
-    # with (badges, a coloured name): those decide in _starts_message.
-    return max(4, int((max(a) + min(b)) / 2 + 0.5), int(hi) - 2)
-
-
-def group_messages(img, bands, history=None, gap_history=None):
-    """Wrapped lines -> one chat message each.
-
-    Chats put more space between two messages than between the wrapped lines
-    of one message, and a message's first line is usually taller (badges,
-    emotes). Measured on real Twitch chat: wrapped lines 6-10 px apart, new
-    messages 12-19 px, text 12-14 px tall, badge lines 15-18 px.
-    -> [{"top", "bottom", "bands", "cut_top", "cut_bottom"}] top to bottom.
-    The reader still gets the final say: a group holding two messages comes
-    back as two lines."""
-    if not bands:
-        return []
-    arr = np.asarray(img.convert("RGB")).astype(int)
-    ink = _ink_mask(arr)
-    left_h = {band: _left_height(ink[band[0]:band[1]]) for band in bands}
-    # Text height = the typical WORD height (most blobs on any line are
-    # words; badges and emotes are the minority), so it holds even when
-    # nearly every line carries badges. The chat's font doesn't change, so
-    # `history` (a deque kept by the caller) carries it across frames.
-    word_h = {}
-    for band in bands:
-        hs = sorted(x[3] for x in _blobs(ink[band[0]:band[1]]))
-        word_h[band] = hs[len(hs) // 2] if hs else 0
-    hv = [h for h in word_h.values() if h >= 6]
-    if history is not None:
-        history.extend(hv)
-        hv = list(history)
-    hv = sorted(hv) or [12]
-    text_h = hv[len(hv) // 2]
-
-    new_gap = _message_gap(bands, text_h, gap_history)
-    groups = []
-    prev_bottom = None
-    for a, b in bands:
-        gap = a - prev_bottom if prev_bottom is not None else a
-        # Tall at the START of the line = badges before a name. A tall emote
-        # at the end of a wrapped line used to split a message in two.
-        starts = (prev_bottom is None or gap >= new_gap
-                  or _starts_message(arr[a:b], ink[a:b], text_h))
-        if starts:
-            groups.append({"top": a, "bottom": b, "bands": [(a, b)],
-                           "cut_top": prev_bottom is None and a < new_gap})
-        else:
-            groups[-1]["bottom"] = b
-            groups[-1]["bands"].append((a, b))
-        prev_bottom = b
-    for g in groups:
-        g["cut_bottom"] = g["bottom"] >= img.height - 1
-    # A first line without room above it may be the tail of a message whose
-    # start scrolled away; tall first lines (badges) are real starts.
-    if groups and groups[0]["cut_top"]:
-        a, b = groups[0]["bands"][0]
-        groups[0]["cut_top"] = a <= 1 or not _starts_message(arr[a:b], ink[a:b], text_h)
-    return groups
-
-
-def name_color(img, group):
-    """The username's colour, as '#rrggbb', or None for plain white/grey names.
-
-    The name is the first coloured text on a message's first line. Badge icons
-    come before it: they are roughly square, solid blobs, so leading blobs of
-    that shape are skipped. Only the bright core of each letter is sampled
-    (ClearType fringes are coloured even on white text)."""
-    a, b = group["bands"][0]
+def name_color(img, band):
+    """The username's colour on the line where a message starts, as
+    '#rrggbb', or None for white/grey names. The name is the first coloured
+    word on the line; pictures (badges, emotes: taller than the words) and a
+    white timestamp before it are passed over."""
+    a, b = band
     arr = np.asarray(img.crop((0, a, img.width, b)).convert("RGB")).astype(int)
     ink = _ink_mask(arr)
-    cols = ink.any(axis=0)
-    runs, x = [], 0                       # [x0, x1) blobs split by >= 3 empty columns
-    while x < len(cols):
-        if cols[x]:
-            x0 = x
-            gap = 0
-            while x < len(cols) and gap < 3:
-                gap = 0 if cols[x] else gap + 1
-                x += 1
-            runs.append((x0, x - gap))
-        else:
+    blobs = _blobs(ink)
+    hs = sorted(x[3] for x in blobs) or [1]
+    word_h = hs[len(hs) // 2]
+    # Badges/emotes are taller than the letters, column by column (even when
+    # a badge touches the name). Drop those columns; what is left are words.
+    rows = np.arange(ink.shape[0])[:, None]
+    top = np.where(ink, rows, ink.shape[0]).min(axis=0)
+    bot = np.where(ink, rows, -1).max(axis=0)
+    text_col = ink.any(axis=0) & ((bot - top + 1) <= 1.15 * word_h)
+    words, x = [], 0
+    while x < len(text_col) and len(words) < 3:
+        if not text_col[x]:
             x += 1
-    h = b - a
-    plain = 0
-    for x0, x1 in runs[:6]:
-        w = x1 - x0
-        blob = ink[:, x0:x1]
-        rows = np.nonzero(blob.any(axis=1))[0]
-        bh = rows.max() - rows.min() + 1 if len(rows) else 0
-        if 0.6 * bh <= w <= 1.6 * bh and blob.mean() > 0.35 and bh >= 0.7 * h:
-            continue                      # badge
-        px = arr[:, x0:x1][blob]
-        if len(px) < 8:
+            continue
+        x0, gap = x, 0
+        while x < len(text_col) and gap < 3:
+            gap = 0 if text_col[x] else gap + 1
+            x += 1
+        x1 = x - gap
+        span = np.nonzero(ink[:, x0:x1].any(axis=1))[0]
+        tall = (span.max() - span.min() + 1) if len(span) else 0
+        # A name has 3+ letters (wider than a square badge) and is as tall as
+        # text (a divider rule across the chat is a pixel or two).
+        if x1 - x0 >= 1.6 * word_h and tall >= 0.6 * word_h:
+            words.append((x0, x1, 0, 0))
+    for x0, x1, _t, _h in words:
+        if x0 > arr.shape[1] // 2:
+            break                                # a name starts a line, not its right half
+        px = arr[:, x0:x1][ink[:, x0:x1]]
+        if not _colored(px):
             continue
         mx = px.max(axis=1)
         core = px[mx >= np.percentile(mx, 60)]
         sat = (core.max(axis=1) - core.min(axis=1)) / np.maximum(core.max(axis=1), 1)
-        colored = core[sat > 0.3]
-        if len(colored) < 0.4 * len(core):
-            plain += 1                    # a white timestamp ("4:25") comes first;
-            if plain > 1:                 # a second white blob: the name is white
-                return None
-            continue
-        q = (colored // 16) * 16 + 8      # most common colour, not an average
+        q = (core[sat > 0.3] // 16) * 16 + 8 if (sat > 0.3).any() else (core // 16) * 16 + 8
         vals, counts = np.unique(q, axis=0, return_counts=True)
         r, g, bb = (int(v) for v in vals[counts.argmax()])
-        # The overlay is dark: lift very dark name colours so they stay readable.
-        lift = max(0, 150 - max(r, g, bb))
+        lift = max(0, 150 - max(r, g, bb))        # keep dark colours readable on the overlay
         r, g, bb = (min(255, v + lift) for v in (r, g, bb))
         return f"#{r:02x}{g:02x}{bb:02x}"
     return None
 
 
-def crop_group(img, group, pad=2):
-    return crop_line(img, (group["top"], group["bottom"]), pad)
+_HUES = {"red": (345, 15), "orange": (15, 45), "yellow": (45, 70), "green": (70, 165),
+         "teal": (165, 195), "blue": (195, 250), "purple": (250, 290), "pink": (290, 345)}
+
+
+def _hue(hex_colour):
+    import colorsys
+    r, g, b = (int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return colorsys.rgb_to_hsv(r, g, b)[0] * 360
+
+
+def _hue_distance(hex_colour, word):
+    """Degrees between a sampled colour and the colour range a word names."""
+    lo, hi = _HUES[word]
+    h = _hue(hex_colour)
+    inside = lo <= h <= hi if lo < hi else (h >= lo or h <= hi)
+    if inside:
+        return 0.0
+    return min(min(abs(h - x), 360 - abs(h - x)) for x in (lo, hi))
+
+
+def assign_colours(img, bands, messages, known=None, vote=False):
+    """Each message's exact name colour, from the pixels.
+
+    Messages come in chat order and so do the lines that carry a name
+    colour, so the two sequences are ALIGNED (best total fit, like aligning
+    two strings): a message may match a line whose hue is near the colour
+    word the model gave; lines can be skipped (links, dividers) and so can
+    messages. One bad guess therefore can't shift every colour after it.
+    Then each user gets one colour: their most common one in this read, or
+    the one remembered from earlier (`known`: user -> '#rrggbb')."""
+    known = known if known is not None else {}
+    lines_c = [c for c in (name_color(img, band) for band in bands) if c]
+    msgs = [m for m in messages if m.get("kind") == "msg"]
+    for m in messages:
+        m["hex"] = None
+    n, k = len(msgs), len(lines_c)
+    NEG = float("-inf")
+
+    def score(i, j):
+        w = msgs[i].get("colour")
+        if w not in _HUES:
+            return NEG                            # white/grey/unknown: no coloured line
+        d = _hue_distance(lines_c[j], w)
+        return 100 - d if d <= 60 else NEG
+
+    best = [[0.0] * (k + 1) for _ in range(n + 1)]
+    move = [[None] * (k + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        for j in range(k + 1):
+            if i == 0 and j == 0:
+                continue
+            opts = []
+            if i and j:
+                sc = score(i - 1, j - 1)
+                if sc != NEG:
+                    opts.append((best[i - 1][j - 1] + sc, "m"))
+            if i:
+                opts.append((best[i - 1][j], "skip_msg"))
+            if j:
+                opts.append((best[i][j - 1], "skip_line"))
+            best[i][j], move[i][j] = max(opts)
+    i, j = n, k
+    while i or j:
+        mv = move[i][j]
+        if mv == "m":
+            msgs[i - 1]["hex"] = lines_c[j - 1]
+            i, j = i - 1, j - 1
+        elif mv == "skip_msg":
+            i -= 1
+        else:
+            j -= 1
+    by_user = {}
+    for m in msgs:
+        if m["hex"]:
+            by_user.setdefault(m["name"], []).append(m["hex"])
+    # One colour per user: a vote over the session's reads, so one misaligned
+    # read can't stick (known: user -> {'#rrggbb': votes}). Votes are cast
+    # once per read (vote=True, on the finished read); while a read is still
+    # streaming, a user's established colour wins over this read's guess.
+    if vote:
+        for name, hexes in by_user.items():
+            votes = known.setdefault(name, {})
+            for h in hexes:
+                votes[h] = votes.get(h, 0) + 1
+    for m in msgs:
+        votes = known.get(m["name"])
+        if votes:
+            m["hex"] = max(votes, key=votes.get)
+        elif by_user.get(m["name"]):
+            got = by_user[m["name"]]
+            m["hex"] = max(set(got), key=got.count)
+    return messages
 
 
 def crop_line(img, band, pad=2):

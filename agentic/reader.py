@@ -9,31 +9,16 @@ from PIL import Image
 from . import ollama
 
 PROMPT = "Transcribe the chat text in this image exactly. Output only the text."
-# Whole messages (wrapped over several lines) are read in one go.
-MESSAGE_PROMPT = (
-    "This is part of a live-stream chat (any site: Twitch, YouTube, Kick, SOOP...). "
-    "Transcribe it exactly, without translating. Each chat message starts with a "
-    "username (after small badge icons; ignore badges and timestamps; a badge can "
-    "contain letters like VI, MOD or VIP: never put it in the username). Lines that do "
-    "not start with a username continue the message above them. "
-    "Output one line per chat message, as: username: message. "
-    "A line that only QUOTES an earlier message (a reply preview such as "
-    "'Replying to @x: ...', usually smaller or greyer) is not a message: output it as "
-    "QUOTE: <text>. A message that is only an emote/picture: output nothing for it. "
-    "Keep @mentions. Output only the transcription.")
-
-
 _NAME = re.compile(r"^([^:：\s][^:：]{0,40}?)\s*[:：]\s*(.*)$")
-
-
+_URLISH = re.compile(r"(https?|www)$|[»«]", re.I)
 _TIME = re.compile(r"^\d{1,2}:\d{2}(\s*[AaPp][Mm])?\s+")         # "4:25 name: ..."
 # A short badge read as text in front of the real name: "Vi: name: text".
 _BADGE_PREFIX = re.compile(r"^[A-Za-z0-9]{1,3}\s*[:：]\s*(?=[\w.\-]{3,30}\s*[:：])")
 # What a model writes for a picture: [image], (emote), <emoji>, or just "name:".
-_PICTURE_ONLY = re.compile(r"[\[(<]?\s*(image|emote|emoji|picture|gif|sticker|img)\s*[\])>]?"
+_PICTURE_ONLY = re.compile(r"[\[(<]?\s*(image|emote|emoji|picture|gif|sticker|img)s?\s*[\])>]?"
                            r"|[\w.\-]{3,30}\s*[:：]", re.I)
 _QUOTE = re.compile(r"^(quote|quoted|reply preview)\s*:", re.I)
-_REPLY = re.compile(r"^(replying to|reply to|in reply to|antwort an|respondiendo a|"
+_REPLY = re.compile(r"^(repl\w* to|reply to|in reply to|antwort an|respondiendo a|"
                     r"respondendo a|en réponse à|risposta a|답장|返信|回复|回覆)", re.I)
 _CUT_MENTION = re.compile(r"@\S+\s*[:：].*(\.\.\.|…)\s*$")
 
@@ -42,7 +27,92 @@ def _looks_quoted(text):
     """Text evidence that a line quotes another message: a reply phrase,
     or an @name: followed by text that was cut off with '...'."""
     return bool(_REPLY.match(text) or _CUT_MENTION.search(text))
-_URLISH = re.compile(r"(https?|www)$|[»«]", re.I)
+
+
+REGION_PROMPT = (
+    "This is a live-stream chat (any site: Twitch, YouTube, Kick, SOOP...). Transcribe "
+    "every chat message exactly, without translating, top to bottom, ONE ROW PER MESSAGE "
+    "(a message may wrap over several screen lines: join them), as:\n"
+    "username | colour | message\n"
+    "- username: exactly as written. Badges and icons before it are not part of it, even "
+    "badges with letters (VI, MOD, VIP). Ignore timestamps.\n"
+    "- colour: the username's text colour in one word (red, orange, yellow, green, teal, "
+    "blue, purple, pink, white, grey).\n"
+    "- Keep @mentions and links.\n"
+    "- A line that only quotes an earlier message (a reply preview like 'Replying to @x: "
+    "...') is not a message: write it as QUOTE | - | <text>.\n"
+    "- A message that is only an emote/picture: message [emote].\n"
+    "- If the first line has no username (its start is above the image): ? | - | <text>.\n"
+    "- System notices without a username: SYSTEM | - | <text>.\n"
+    "Output only these rows.")
+COLOURS = ("red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "white", "grey")
+
+
+def _clean_name(name):
+    """'luisgfee:' -> 'luisgfee'; 'Vi melicv_' (a letter badge read as part
+    of the name) -> 'melicv_'."""
+    name = name.strip().rstrip(":：").strip()
+    # Badges the model wrote out in front of the name: letters (VI, MOD) or
+    # emoji. Drop short leading tokens while a plausible name remains.
+    while " " in name:
+        first, rest = name.split(None, 1)
+        if (re.fullmatch(r"[A-Za-z0-9]{1,3}", first) or not re.search(r"\w", first)) \
+                and re.search(r"\w{2}", rest):
+            name = rest
+        else:
+            break
+    return name
+
+
+def parse_region(text):
+    """The model's 'username | colour | message' rows -> messages:
+    [{"name": str|None, "colour": word|None, "text": str, "kind": "msg"|"cut"|"system"}]
+    'name: message' rows (format drift) are accepted too. Reply quotes are
+    dropped only when the model labels them QUOTE *and* the text reads as a
+    quote, or the text has a reply phrase *and* an @mention."""
+    out = []
+    for raw in text.splitlines():
+        row = raw.strip(" `*-\u2022")
+        if not row:
+            continue
+        parts = [p.strip() for p in row.split("|")]
+        if len(parts) >= 3:
+            name, colour, body = parts[0], parts[1].lower(), "|".join(parts[2:]).strip()
+        elif len(parts) == 2:
+            name, colour, body = parts[0], "", parts[1]
+        else:
+            m = _NAME.match(row)
+            if m and not m.group(2).startswith("//") and not _URLISH.search(m.group(1)):
+                name, colour, body = m.group(1), "", m.group(2)
+            elif out and out[-1]["kind"] in ("msg", "cut"):
+                out[-1]["text"] += " " + row          # a wrapped line on its own row
+                continue
+            else:
+                name, colour, body = "?", "", row
+        name, body = _clean_name(_TIME.sub("", name)), _TIME.sub("", body).strip()
+        if name in ("?", "") and body:
+            # The model sometimes leaves the name column empty and writes
+            # "name: message" in the message column.
+            m = _NAME.match(body)
+            cand = _clean_name(m.group(1)) if m else ""
+            if m and m.group(2).strip() and cand and " " not in cand \
+                    and not m.group(2).startswith("//"):
+                name, body = cand, m.group(2).strip()
+        colour = colour if colour in COLOURS else None
+        upper = name.upper()
+        if upper == "QUOTE" or (_REPLY.match(name) and "@" in name) or \
+                (_REPLY.match(body) and "@" in body):
+            if upper != "QUOTE" or _looks_quoted(body):
+                continue
+            name = "SYSTEM"                       # labelled QUOTE but reads like a message
+        if name in ("?", ""):
+            out.append({"name": None, "colour": None, "text": body, "kind": "cut"})
+        elif upper == "SYSTEM":
+            out.append({"name": None, "colour": None, "text": body, "kind": "system"})
+        else:
+            out.append({"name": name, "colour": colour, "text": body, "kind": "msg"})
+    return [m for m in out if re.search(r"\w", m["text"])          # emoji/emote-only: nothing to translate
+            and not _PICTURE_ONLY.fullmatch(m["text"].strip())]
 
 
 class VisionReader:
@@ -62,45 +132,36 @@ class VisionReader:
                         if l.strip(" `"))
         return text, (info["min_prob"] if info["min_prob"] is not None else 0.0), info["seconds"]
 
-    def read_messages(self, crop, zoom=None):
-        """A crop holding whole chat messages -> ([(name, text)], confidence, seconds).
-        name is None when the reader saw no username."""
+    def read_region(self, crop, n_lines, on_message=None, zoom=None):
+        """Everything new in the chat in one call -> (messages, seconds).
+
+        Streamed: on_message(index, message) fires as soon as a message is
+        complete (the next row has started, or the reply ended), so the first
+        message is translated while the model is still reading the rest."""
         z = zoom or self.zoom
+        img = crop
         if z != 1:
-            crop = crop.resize((int(crop.width * z), int(crop.height * z)), Image.LANCZOS)
-        msg, info = ollama.chat(self.model, [{"role": "user", "content": MESSAGE_PROMPT,
-                                              "images": [ollama.png_b64(crop)]}],
-                                num_predict=220, logprobs=True, url=self.url)
-        out = []
-        for raw in (msg.get("content") or "").splitlines():
-            line = _TIME.sub("", raw.strip(" `*"))
-            if not line:
-                continue
-            if _REPLY.match(line) and "@" in line:
-                continue                  # "Replying to" AND an @mention: a reply preview
-            q = _QUOTE.match(line)
-            if q:
-                body = line[q.end():].strip()
-                if _looks_quoted(body):
-                    continue              # model says QUOTE  AND  the text is a quote
-                line = body               # model unsure, text says message: keep it
-                if not line:
-                    continue
-            line = _BADGE_PREFIX.sub("", line)          # "Vi: name: text" -> "name: text"
-            m = _NAME.match(line)
-            if m and " " in m.group(1).strip():
-                first, rest = m.group(1).strip().split(None, 1)
-                if len(first) <= 3 and re.fullmatch(r"[\w.\-]{3,30}", rest):
-                    m = _NAME.match(rest + ": " + m.group(2))   # "Vi name: text"
-            if m and (not m.group(2).strip() or _PICTURE_ONLY.fullmatch(m.group(2).strip())):
-                continue                     # "name:" + emote picture only
-            if m and not m.group(2).startswith("//") and not _URLISH.search(m.group(1)):
-                out.append((m.group(1).strip(), m.group(2).strip()))
-            elif out:                        # model wrapped a message itself
-                out[-1] = (out[-1][0], out[-1][1] + " " + line)
-            else:
-                out.append((None, line))
-        return out, (info["min_prob"] if info["min_prob"] is not None else 0.0), info["seconds"]
+            img = img.resize((int(img.width * z), int(img.height * z)), Image.LANCZOS)
+        rows, final = [], []          # final: the message objects handed out, kept as is
+
+        def on_line(line):
+            rows.append(line)
+            found = parse_region("\n".join(rows))
+            while len(final) < len(found) - 1:                 # all but the last are final
+                final.append(found[len(final)])
+                if on_message:
+                    on_message(len(final) - 1, final[-1])
+
+        text, seconds = ollama.chat_lines(
+            self.model, [{"role": "user", "content": REGION_PROMPT,
+                          "images": [ollama.png_b64(img)]}],
+            on_line, num_predict=60 + 45 * n_lines, url=self.url)
+        found = parse_region(text)
+        while len(final) < len(found):
+            final.append(found[len(final)])
+            if on_message:
+                on_message(len(final) - 1, final[-1])
+        return final, seconds
 
     def read_many(self, crops):
         """Read several lines at once (Ollama serves them in parallel)."""
