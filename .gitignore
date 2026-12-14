@@ -30,3 +30,6 @@ build_exe.ps1
 
 # Built installer (publish it as a GitHub Release asset, not in git)
 setup/Output/
+
+# Real chat screenshots (real viewers' names): local test material only
+bench/real/

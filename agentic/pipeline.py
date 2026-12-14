@@ -94,6 +94,8 @@ class AgenticPipeline:
         self.paddle = PaddleSecondOpinion() if bool(s.PADDLE_SECOND_OPINION) else None
         self.session, self.viewers = Session(), Viewers()
         self.seen = lines.SeenLines()
+        self._mt_cache = collections.OrderedDict()
+        self._frame_no = 0
         self.crops = collections.OrderedDict()
         self._translators = {}
         self._tl_lock = threading.Lock()
@@ -124,7 +126,23 @@ class AgenticPipeline:
         return self.translator_pair(name, "English")
 
     def translate(self, user, msg, lang):
-        """-> (english or '', translator confidence or None)"""
+        """-> (english or '', translator confidence or None)
+
+        Cached by text: chat repeats itself ("salü", "LUL", copy-pasta from
+        several viewers), and a repeat costs nothing."""
+        ck = (lang, _norm(msg))
+        hit = self._mt_cache.get(ck)
+        if hit is not None:
+            self._mt_cache.move_to_end(ck)
+            return hit
+        res = self._translate(user, msg, lang)
+        if res[0]:
+            self._mt_cache[ck] = res
+            while len(self._mt_cache) > 500:
+                self._mt_cache.popitem(last=False)
+        return res
+
+    def _translate(self, user, msg, lang):
         Translator.conf_reset()
         try:
             if lang == "Korean":
@@ -212,18 +230,24 @@ class AgenticPipeline:
         return False
 
     def process_frame(self, img):
-        """One captured chat image -> new lines on the overlay. Returns entries."""
+        """One captured chat image -> new messages on the overlay. Returns entries.
+
+        Lines are grouped into whole messages first (a wrapped message is one
+        message, not one per screen line). A message is new when any of its
+        lines has pixels never seen before; one that only scrolled is skipped."""
         bands = lines.find_bands(img)
         new = []
-        for band in bands:
-            # A line touching the top or bottom edge is cut off mid-scroll:
-            # reading it would invent text. It is read once fully visible.
-            if band[0] <= 1 or band[1] >= img.height - 1:
+        for g in lines.group_messages(img, bands):
+            # Cut off by the capture edge mid-scroll: reading it would give half
+            # a message. It is read once fully visible.
+            if g["cut_bottom"] or g["cut_top"]:
+                for band in g["bands"]:
+                    if g["cut_top"]:        # its start scrolled away: never read it
+                        self.seen.add(lines.line_key(lines.crop_line(img, band)))
                 continue
-            crop = lines.crop_line(img, band)
-            key = lines.line_key(crop)
-            if key not in self.seen:
-                new.append((key, crop))
+            keys = [lines.line_key(lines.crop_line(img, band)) for band in g["bands"]]
+            if any(k not in self.seen for k in keys):
+                new.append((keys, lines.crop_group(img, g)))
         if not new:
             return []
         if bool(self.s.AGENT_YIELDS):
@@ -234,10 +258,11 @@ class AgenticPipeline:
             ollama.FAST_PATH_IDLE.set()
 
     def _process_new(self, new):
-        """Streamed per line: line i is translated while line i+1 is being read,
-        and each line is shown the moment it and every line above it are done
-        (chat order is kept). Reads run one at a time: two at once on the same
-        model measured no faster (0.44 s for 2 either way)."""
+        """Newest first, streamed: the bottom message is read and translated
+        first, and each message is shown the moment it is done. Older ones
+        then slot in above it, in chat order (the overlay sorts by "order").
+        Message i translates while message i+1 is being read. Reads run one
+        at a time: two at once on the same model measured no faster."""
         t0 = time.perf_counter()
         learned = self.learner.entries()
         slots, out = [], []                       # slots: [item, future] in chat order
@@ -252,8 +277,9 @@ class AgenticPipeline:
 
         def flush(_f=None):
             with lock:
-                while slots and slots[0][1].done():
-                    it, fut = slots.pop(0)
+                for slot in [x for x in slots if x[1].done()]:
+                    slots.remove(slot)
+                    it, fut = slot
                     try:
                         res = fut.result()
                     except Exception:
@@ -262,23 +288,26 @@ class AgenticPipeline:
                     if e is not None:
                         out.append(e)
 
-        for key, crop in new:
-            text, conf, _sec = self.reader.read(crop)
-            self.seen.add(key)
-            if not text.strip():
-                continue
-            user, msg = self.viewers.split(text)
-            if not msg.strip() or self._is_repeat(user, msg):
-                continue
-            lang, sure = langid.detect(msg, self.viewers.main_language(user))
-            self.viewers.note(user, lang, msg)
-            if lang == "English" and bool(self.s.SKIP_ENGLISH):
-                continue
-            it = dict(user=user, msg=msg, lang=lang, sure=sure, conf=conf, crop=crop)
-            fut = self.pool.submit(work, it)
-            with lock:
-                slots.append([it, fut])
-            fut.add_done_callback(flush)
+        self._frame_no += 1
+        for gi in range(len(new) - 1, -1, -1):      # bottom (newest) message first
+            keys, crop = new[gi]
+            found, conf, _sec = self.reader.read_messages(crop)
+            for k in keys:
+                self.seen.add(k)
+            for mi, (name, msg) in enumerate(found):
+                user = self.viewers.resolve(name) if name else None
+                if not msg.strip() or self._is_repeat(user, msg):
+                    continue
+                lang, sure = langid.detect(msg, self.viewers.main_language(user))
+                self.viewers.note(user, lang, msg)
+                if lang == "English" and bool(self.s.SKIP_ENGLISH):
+                    continue
+                it = dict(user=user, msg=msg, lang=lang, sure=sure, conf=conf, crop=crop,
+                          order=(self._frame_no, gi, mi))
+                fut = self.pool.submit(work, it)
+                with lock:
+                    slots.append([it, fut])
+                fut.add_done_callback(flush)
         for _it, fut in list(slots):
             try:
                 fut.result()
@@ -294,11 +323,12 @@ class AgenticPipeline:
             return None
         e = self.session.add(user=it["user"], source=it["msg"], lang=it["lang"],
                              lang_sure=it["sure"], english=eng, reader_conf=it["conf"],
-                             mt_conf=mconf, how=how)
+                             mt_conf=mconf, how=how, order=it["order"])
         self.crops[e["id"]] = it["crop"]
         while len(self.crops) > 200:
             self.crops.popitem(last=False)
-        self.overlay.enqueue({"id": e["id"], "original": it["msg"], "user": it["user"], "text": eng})
+        self.overlay.enqueue({"id": e["id"], "original": it["msg"], "user": it["user"],
+                              "text": eng, "order": it["order"]})
         if how == "translator":
             disagree = False
             if self.paddle is not None:

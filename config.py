@@ -146,5 +146,5 @@ AGENT_YIELDS = True             # agent pauses while new lines are read (False =
 
 # "Say something" box: what you type is translated FROM -> TO by the local
 # translator, and the result is copied to the clipboard when you press Enter.
-SAY_FROM = "English"
-SAY_TO = "Korean"
+SAY_FROM = "Auto-detect"
+SAY_TO = "Chat's language"

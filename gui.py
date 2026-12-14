@@ -241,6 +241,8 @@ class RegionPicker(QWidget):
 
 # Languages for the "say something" box (Hy-MT3 translates 100+; these are
 # the ones streams most often need).
+SAY_AUTO_FROM = "Auto-detect"
+SAY_AUTO_TO = "Chat's language"
 SAY_LANGUAGES = ["English", "Korean", "Japanese", "Chinese", "Traditional Chinese",
                  "Spanish", "Portuguese", "French", "German", "Italian", "Russian",
                  "Polish", "Turkish", "Vietnamese", "Indonesian", "Tagalog", "Thai",
@@ -422,15 +424,18 @@ class Overlay(QWidget):
                      "padding: 1px 4px; font-size: 8pt; }")
         self._say_from = QComboBox(say_row)
         self._say_to = QComboBox(say_row)
-        for cb, key in ((self._say_from, "SAY_FROM"), (self._say_to, "SAY_TO")):
+        for cb, key, auto in ((self._say_from, "SAY_FROM", SAY_AUTO_FROM),
+                              (self._say_to, "SAY_TO", SAY_AUTO_TO)):
+            cb.addItem(auto)
             cb.addItems(SAY_LANGUAGES)
             cur = str(self.cfg.get(key))
-            if cur not in SAY_LANGUAGES:
+            if cur not in SAY_LANGUAGES and cur != auto:
                 cb.addItem(cur)
             cb.setCurrentText(cur)
             cb.setStyleSheet(combo_css)
-            cb.setToolTip("You type in the left language; you get the right one, "
-                          "copied to the clipboard.")
+            cb.setToolTip("Left: the language you type in (Auto-detect works it out).\n"
+                          "Right: the language you get, copied to the clipboard.\n"
+                          "Chat's language = whatever most of the chat is writing in.")
         self._say_from.currentTextChanged.connect(self._apply_say_langs)
         self._say_to.currentTextChanged.connect(self._apply_say_langs)
         swap = QPushButton("⇄", say_row)
@@ -603,7 +608,7 @@ class Overlay(QWidget):
             return
 
         win = QDialog(self)
-        win.setWindowTitle("GunZ Overlay · Settings")
+        win.setWindowTitle("GemiOppagentic · Settings")
         win.setWindowFlag(Qt.WindowStaysOnTopHint, True)
         win.setStyleSheet(_STYLESHEET)
         win.finished.connect(self._on_settings_closed)
@@ -621,10 +626,6 @@ class Overlay(QWidget):
         region_btn = QPushButton("Select chat region…")
         region_btn.clicked.connect(self._start_region_pick)
         layout.addWidget(region_btn)
-
-        self._update_btn = QPushButton("Check for update")
-        self._update_btn.clicked.connect(self._do_update)
-        layout.addWidget(self._update_btn)
 
         bottom = QHBoxLayout()
         self._settings_status = QLabel("changes apply instantly")
@@ -663,19 +664,6 @@ class Overlay(QWidget):
         g.addWidget(self._show_orig_chk, r, 2, 1, 2)
         r += 1
 
-        self._casual_chk = QCheckBox("Casual tone (반말 / informal)")
-        self._casual_chk.setChecked(bool(self.cfg.CASUAL_TONE))
-        self._casual_chk.toggled.connect(self._on_casual_toggle)
-        g.addWidget(self._casual_chk, r, 0, 1, 2)
-
-        # GunZ chat is international: Spanish/Portuguese/Turkish/Tagalog lines
-        # get translated too, down their own generic path (see foreign.py).
-        self._foreign_chk = QCheckBox("Translate other languages too")
-        self._foreign_chk.setChecked(bool(self.cfg.TRANSLATE_FOREIGN))
-        self._foreign_chk.toggled.connect(self._on_foreign_toggle)
-        g.addWidget(self._foreign_chk, r, 2, 1, 2)
-        r += 1
-
         self._lock_chk = QCheckBox("Lock overlay (click-through)")
         self._lock_chk.setChecked(self.locked)
         self._lock_chk.toggled.connect(self._on_lock_toggle)
@@ -696,13 +684,6 @@ class Overlay(QWidget):
         g.addWidget(self._poll_edit, r, 1)
         r += 1
 
-        self._boost_chk = QCheckBox("Boost chat contrast before reading (try if "
-                                   "text over scenery misreads)")
-        self._boost_chk.setChecked(bool(self.cfg.get("OCR_CONTRAST_BOOST")))
-        self._boost_chk.stateChanged.connect(self._apply_boost)
-        g.addWidget(self._boost_chk, r, 0, 1, 4)
-        r += 1
-
         g.addWidget(QLabel("Lock hotkey"), r, 0)
         self._hotkey_edit = QLineEdit(str(self.cfg.get("HOTKEY")))
         g.addWidget(self._hotkey_edit, r, 1, 1, 2)
@@ -712,31 +693,16 @@ class Overlay(QWidget):
         return sec
 
     def _build_translation_section(self, win):
+        """Nothing to pick: each chat message's language is detected, the
+        models come with the app (gaming mode switches to the small ones)."""
         sec = QGroupBox("Translation", win)
         g = QGridLayout(sec)
-        r = 0
-        g.addWidget(QLabel("Source language"), r, 0)
-        # A dropdown, not a text box: the language has to agree with an OCR
-        # recognition model, and a typo used to leave OCR reading Korean while
-        # the prompt claimed another language. languages.py holds the pairs.
-        self._src_lang = QComboBox()
-        self._src_lang.addItems(languages.DISPLAY_NAMES)
-        current = languages.resolve(self.cfg.get("SOURCE_LANG"))
-        self._src_lang.setCurrentText(current.display)
-        self._src_lang.currentIndexChanged.connect(self._apply_translation)
-        g.addWidget(self._src_lang, r, 1, 1, 3)
-        r += 1
-        g.addWidget(QLabel("Translate to"), r, 0)
-        self._tgt_lang = QLineEdit(str(self.cfg.get("TARGET_LANG")))
-        self._tgt_lang.editingFinished.connect(self._apply_translation)
-        g.addWidget(self._tgt_lang, r, 1, 1, 3)
-        r += 1
-        g.addWidget(QLabel("Ollama model"), r, 0)
-        self._model_edit = QLineEdit(str(self.cfg.get("OLLAMA_MODEL")))
-        self._model_edit.editingFinished.connect(self._apply_translation)
-        g.addWidget(self._model_edit, r, 1, 1, 3)
-        r += 1
-
+        note = QLabel("Chat language: detected automatically, per message\n"
+                      "Shown in: English\n"
+                      "Your typing box: auto-detects what you type and answers\n"
+                      "in the chat's language (change it next to the box)")
+        note.setStyleSheet(f"color: {_MUTED_FG};")
+        g.addWidget(note, 0, 0, 1, 4)
         return sec
 
     # ----- self-update ---------------------------------------------------
@@ -834,36 +800,10 @@ class Overlay(QWidget):
         self._apply_layered_attrs()
         self._schedule_save()
 
-    def _on_foreign_toggle(self, checked):
-        if self._building:
-            return
-        self.cfg.set("TRANSLATE_FOREIGN", bool(checked))
-        self._schedule_save()
-        self._set_settings_status(
-            "translating other languages too" if checked
-            else "only " + str(self.cfg.SOURCE_LANG) + " is translated", ok=True)
-
-    def _on_casual_toggle(self, checked):
-        if self._building:
-            return
-        self.cfg.set("CASUAL_TONE", bool(checked))
-        self._schedule_save()
-        if self._on_save:
-            # Rebuilds both translators so the new register applies immediately.
-            self._on_save({"CASUAL_TONE"})
-        self._set_settings_status(
-            "casual tone on" if checked else "polite tone on", ok=True)
-
     def _on_lock_toggle(self, checked):
         if self._building or getattr(self, "_syncing_lock", False):
             return
         self.set_locked(checked)
-
-    def _apply_boost(self):
-        if self._building:
-            return
-        self.cfg.set("OCR_CONTRAST_BOOST", bool(self._boost_chk.isChecked()))
-        self._schedule_save()
 
     def _apply_poll(self):
         try:
@@ -872,27 +812,6 @@ class Overlay(QWidget):
             return
         self.cfg.set("POLL_SECONDS", val)
         self._schedule_save()
-
-    def _apply_translation(self, *args):
-        if self._building:
-            return
-        wanted = {
-            "SOURCE_LANG": languages.resolve(
-                self._src_lang.currentText()).name,
-            "TARGET_LANG": self._tgt_lang.text().strip() or "English",
-            "OLLAMA_MODEL": self._model_edit.text().strip(),
-        }
-        changed = {k for k, v in wanted.items() if v != str(self.cfg.get(k))}
-        if not changed:
-            return
-        for k in changed:
-            self.cfg.set(k, wanted[k])
-        self._schedule_save()
-        if self._on_save:
-            try:
-                self._on_save(changed)
-            except Exception as e:
-                self._set_settings_status(f"translation error: {e}", ok=False)
 
     def _save_hotkey(self):
         val = self._hotkey_edit.text().strip().lower()
@@ -933,6 +852,8 @@ class Overlay(QWidget):
 
     def _swap_say_langs(self):
         a, b = self._say_from.currentText(), self._say_to.currentText()
+        if SAY_AUTO_FROM in (a, b) or SAY_AUTO_TO in (a, b):
+            return                         # the automatic choices don't swap
         self._building = True
         try:
             self._say_from.setCurrentText(b)
@@ -971,14 +892,15 @@ class Overlay(QWidget):
         self.set_status(f"translating: {text[:40]}…")
         handler(text)
 
-    def show_reverse(self, original, translated):
+    def show_reverse(self, original, translated, route=""):
         """Show the translation under the box and copy it: pressing Enter is
         the request to get it onto the clipboard, ready to paste into chat."""
         self._reverse_result.setText(translated)
         self._copy_btn.setEnabled(bool(translated))
         if translated:
             self._copy_reverse()
-            self.set_status("copied — paste it into chat (Ctrl+V)", ok=True)
+            self.set_status(f"{route + ' · ' if route else ''}copied — paste it into chat (Ctrl+V)",
+                            ok=True)
 
     def _copy_reverse(self):
         text = self._reverse_result.text().strip()
@@ -1093,9 +1015,19 @@ class Overlay(QWidget):
         lbl = self._make_row_label()
         lbl.setText(self._row_html(original, user, text, zebra))
         entry = {"widget": lbl, "original": original, "user": user, "text": text,
-                 "zebra": zebra, "id": event.get("id")}
-        self._list_layout.addWidget(lbl)
-        self._rows.append(entry)
+                 "zebra": zebra, "id": event.get("id"), "order": event.get("order")}
+        # Newest messages are shown first; an older one arriving later goes
+        # above them, where it sits in the chat.
+        pos = len(self._rows)
+        if entry["order"] is not None:
+            while pos and (self._rows[pos - 1].get("order") or ()) > entry["order"]:
+                pos -= 1
+        if pos == len(self._rows):
+            self._list_layout.addWidget(lbl)
+        else:
+            self._list_layout.insertWidget(
+                self._list_layout.indexOf(self._rows[pos]["widget"]), lbl)
+        self._rows.insert(pos, entry)
         self._trim()
 
     # ----- GemiOppagentic: in-place fixes + agent trace ---------------------

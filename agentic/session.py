@@ -14,7 +14,14 @@ class Session:
     def add(self, **kw):
         with self.lock:
             e = dict(id=next(self._ids), t=time.time(), status="shown", note="", **kw)
-            self.lines.append(e)
+            # Newest messages are read first, so an older one can arrive later:
+            # keep the list in chat order ("order"), not arrival order.
+            o = e.get("order")
+            i = len(self.lines)
+            if o is not None:
+                while i and (self.lines[i - 1].get("order") or ()) > o:
+                    i -= 1
+            self.lines.insert(i, e)
             del self.lines[:-self.keep]
             return e
 

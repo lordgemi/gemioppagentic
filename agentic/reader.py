@@ -2,12 +2,26 @@
 qwen3.5:4b on a 2x-zoomed, right-trimmed line crop, 95% on 19 languages,
 ~0.35 s per line, two lines in parallel)."""
 import concurrent.futures as cf
+import re
 
 from PIL import Image
 
 from . import ollama
 
 PROMPT = "Transcribe the chat text in this image exactly. Output only the text."
+# Whole messages (wrapped over several lines) are read in one go.
+MESSAGE_PROMPT = (
+    "This is part of a live-stream chat. Transcribe it exactly, without translating. "
+    "Each chat message starts with a username (after small badge icons; ignore the badges). "
+    "Lines that do not start with a username continue the message above them. "
+    "Output one line per chat message, as: username: message. "
+    "Keep @mentions. Skip emote pictures. Output only the transcription.")
+
+
+_NAME = re.compile(r"^([^:：\s][^:：]{0,40}?)\s*[:：]\s*(.*)$")
+
+
+_URLISH = re.compile(r"(https?|www)$|[»«]", re.I)
 
 
 class VisionReader:
@@ -26,6 +40,31 @@ class VisionReader:
         text = " ".join(l.strip(" `") for l in (msg.get("content") or "").splitlines()
                         if l.strip(" `"))
         return text, (info["min_prob"] if info["min_prob"] is not None else 0.0), info["seconds"]
+
+    def read_messages(self, crop, zoom=None):
+        """A crop holding whole chat messages -> ([(name, text)], confidence, seconds).
+        name is None when the reader saw no username."""
+        z = zoom or self.zoom
+        if z != 1:
+            crop = crop.resize((int(crop.width * z), int(crop.height * z)), Image.LANCZOS)
+        msg, info = ollama.chat(self.model, [{"role": "user", "content": MESSAGE_PROMPT,
+                                              "images": [ollama.png_b64(crop)]}],
+                                num_predict=220, logprobs=True, url=self.url)
+        out = []
+        for raw in (msg.get("content") or "").splitlines():
+            line = raw.strip(" `*")
+            if not line:
+                continue
+            m = _NAME.match(line)
+            if m and not m.group(2).strip():
+                continue                     # "name:" + emote picture only
+            if m and not m.group(2).startswith("//") and not _URLISH.search(m.group(1)):
+                out.append((m.group(1).strip(), m.group(2).strip()))
+            elif out:                        # model wrapped a message itself
+                out[-1] = (out[-1][0], out[-1][1] + " " + line)
+            else:
+                out.append((None, line))
+        return out, (info["min_prob"] if info["min_prob"] is not None else 0.0), info["seconds"]
 
     def read_many(self, crops):
         """Read several lines at once (Ollama serves them in parallel)."""

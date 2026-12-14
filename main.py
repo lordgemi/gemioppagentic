@@ -90,8 +90,8 @@ class App:
         """A local Ollama translator. reverse=True: the 'say something' box,
         translating SAY_FROM -> SAY_TO (both picked next to the box)."""
         s = self.settings
-        if reverse:
-            src, dst = s.SAY_FROM, s.SAY_TO
+        if reverse and not (src and dst):
+            src, dst = self._say_route("")
         src = src or self.lang().name
         dst = dst or s.TARGET_LANG
         model = self._local_model()
@@ -100,18 +100,51 @@ class App:
                           keep_alive=s.OLLAMA_KEEP_ALIVE, retries=s.TRANSLATE_RETRIES,
                           mt_mode=mt, casual=bool(s.CASUAL_TONE))
 
+    def chat_language(self):
+        """The language most of the recent chat is in (not English or the
+        language the overlay shows), or None before any chat was read."""
+        import collections
+        p = getattr(self, "pipeline", None)
+        if p is None:
+            return None
+        mine = {"English", "unknown", str(self.settings.TARGET_LANG)}
+        langs = collections.Counter(e.get("lang") for e in p.session.lines[-40:]
+                                    if e.get("lang") not in mine)
+        return langs.most_common(1)[0][0] if langs else None
+
+    def _say_route(self, text):
+        """(from, to) for the typing box, with the automatic choices resolved:
+        Auto-detect looks at what was typed; Chat's language follows the chat.
+        Typing in the chat's language itself translates back to English."""
+        s = self.settings
+        src, dst = str(s.SAY_FROM), str(s.SAY_TO)
+        if src == "Auto-detect":
+            from agentic import langid
+            src = langid.detect(text)[0] if text.strip() else "English"
+            if src == "unknown":
+                src = "English"
+        if dst == "Chat's language":
+            dst = self.chat_language()
+            if dst and dst == src:
+                dst = str(s.TARGET_LANG) or "English"
+        return src, dst
+
     def translate_outgoing(self, text):
         """Something the user wants to SAY: SAY_FROM -> SAY_TO with the local
         translator. Called on the GUI thread, so the model call goes to a worker;
         the result comes back through show_reverse(), which copies it."""
         s = self.settings
-        src, dst = s.SAY_FROM, s.SAY_TO
+        src, dst = self._say_route(text)
+        if not dst:
+            self.overlay.set_status("chat's language isn't known yet — pick one next to the box",
+                                    ok=False)
+            return
         if src == dst:
             self.overlay.set_status("From and To are the same language", ok=False)
             return
         key = (self._local_model(), src, dst)
         if getattr(self, "_say_key", None) != key:
-            self.reverse_translator = self._build_translator(reverse=True)
+            self.reverse_translator = self._build_translator(reverse=True, src=src, dst=dst)
             self._say_key = key
         tr = self.reverse_translator
 
@@ -133,7 +166,8 @@ class App:
                                   source=text, output=translated)
                 self.overlay.set_status("couldn't translate that — try rephrasing", ok=False)
                 return
-            self.overlay.call_soon(lambda: self.overlay.show_reverse(text, translated))
+            route = f"{src} → {dst}"
+            self.overlay.call_soon(lambda: self.overlay.show_reverse(text, translated, route))
         threading.Thread(target=_run, daemon=True).start()
 
     def _recover_ollama(self, err):

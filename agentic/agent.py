@@ -10,7 +10,9 @@ English. Three tiers, all after the line is already on screen:
 
 Every step is reported through on_trace for the trace window.
 """
+import difflib
 import json
+import re
 import time
 
 from . import ollama
@@ -242,7 +244,21 @@ class Agent:
             return "__done__"
         return f"unknown tool {name}"
 
+    @staticmethod
+    def _same_meaning(old, new):
+        """Edits that change nothing a viewer would notice (a full stop, a
+        dash, 'Plat Emerald Mates' -> 'Plat Emerald mates') or that only cut
+        words off are not fixes: they'd put a pencil mark on a line for nothing."""
+        n = lambda x: " ".join(re.findall(r"[^\W_]+", (x or "").lower()))
+        a, b = n(old), n(new)
+        return (not b or a == b or b in a
+                or difflib.SequenceMatcher(None, a, b).ratio() >= 0.85)
+
     def _commit(self, entry, english, about, reason):
+        if self._same_meaning(entry["english"], english):
+            self.stats["kept"] += 1
+            self.trace(entry["id"], "keep", f'"{english}" says the same as what is shown')
+            return
         self.stats["fixed"] += 1
         note = "; ".join(x for x in (f"about: {about}" if about else "", reason) if x)
         self.trace(entry["id"], "fix", f'"{entry["english"]}" -> "{english}"' + (f"  ({note})" if note else ""))

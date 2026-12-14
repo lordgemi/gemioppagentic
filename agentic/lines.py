@@ -20,36 +20,77 @@ def _ink_mask(arr):
     return np.abs(arr.astype(int) - bg).sum(axis=2) > INK
 
 
-def find_bands(img, min_h=6, max_gap=1):
-    """[(top, bottom)] pixel rows of each text line, top to bottom."""
+def find_bands(img, min_h=6):
+    """[(top, bottom)] pixel rows of each text line, top to bottom.
+
+    A row only counts as ink when more than ~1% of it is ink: a descender or
+    a badge edge touching the next line no longer glues two lines together."""
     arr = np.asarray(img.convert("RGB"))
-    rows = _ink_mask(arr).any(axis=1)
-    bands, start, gap = [], None, 0
+    cnt = _ink_mask(arr).sum(axis=1)
+    rows = cnt > max(2, 0.01 * arr.shape[1])
+    bands, start = [], None
     for y, ink in enumerate(rows):
-        if ink:
-            if start is None:
-                start = y
-            gap = 0
-        elif start is not None:
-            gap += 1
-            if gap > max_gap:
-                end = y - gap + 1
-                if end - start >= min_h:
-                    bands.append((start, end))
-                start, gap = None, 0
+        if ink and start is None:
+            start = y
+        elif not ink and start is not None:
+            if y - start >= min_h:
+                bands.append((start, y))
+            start = None
     if start is not None and len(rows) - start >= min_h:
         bands.append((start, len(rows)))
-    # Very tall bands are two lines touching (emote images): split at the
-    # thinnest row near the middle.
+    # Still-tall bands are lines touching (emote images): split at the row
+    # with the least ink near the middle.
     out = []
     typical = sorted(b - a for a, b in bands)[len(bands) // 2] if bands else 0
     for a, b in bands:
-        if typical and b - a > 1.8 * typical:
-            mid = a + (b - a) // 2
+        if typical and b - a > 2.2 * typical:
+            lo, hi = a + typical // 2, b - typical // 2
+            mid = lo + int(np.argmin(cnt[lo:hi])) if hi > lo else a + (b - a) // 2
             out += [(a, mid), (mid, b)]
         else:
             out.append((a, b))
     return out
+
+
+def group_messages(img, bands):
+    """Wrapped lines -> one chat message each.
+
+    Chats put more space between two messages than between the wrapped lines
+    of one message, and a message's first line is usually taller (badges,
+    emotes). Measured on real Twitch chat: wrapped lines 6-10 px apart, new
+    messages 12-19 px, text 12-14 px tall, badge lines 15-18 px.
+    -> [{"top", "bottom", "bands", "cut_top", "cut_bottom"}] top to bottom.
+    The reader still gets the final say: a group holding two messages comes
+    back as two lines."""
+    if not bands:
+        return []
+    heights = sorted(b - a for a, b in bands)
+    text_h = heights[len(heights) // 2] or 1          # typical line height
+    new_gap = max(4, round(0.8 * text_h))
+    groups = []
+    prev_bottom = None
+    for a, b in bands:
+        gap = a - prev_bottom if prev_bottom is not None else a
+        starts = prev_bottom is None or gap >= new_gap or (b - a) >= 1.2 * text_h
+        if starts:
+            groups.append({"top": a, "bottom": b, "bands": [(a, b)],
+                           "cut_top": prev_bottom is None and a < new_gap})
+        else:
+            groups[-1]["bottom"] = b
+            groups[-1]["bands"].append((a, b))
+        prev_bottom = b
+    for g in groups:
+        g["cut_bottom"] = g["bottom"] >= img.height - 1
+    # A first line without room above it may be the tail of a message whose
+    # start scrolled away; tall first lines (badges) are real starts.
+    if groups and groups[0]["cut_top"]:
+        a, b = groups[0]["bands"][0]
+        groups[0]["cut_top"] = (b - a) < 1.2 * text_h
+    return groups
+
+
+def crop_group(img, group, pad=2):
+    return crop_line(img, (group["top"], group["bottom"]), pad)
 
 
 def crop_line(img, band, pad=2):
