@@ -30,6 +30,8 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayName={#AppName}
+UninstallDisplayIcon={app}\assets\nag.ico
+SetupIconFile=..\assets\nag.ico
 ExtraDiskSpaceRequired=20000000000
 InfoBeforeFile=setup_info.txt
 
@@ -37,6 +39,7 @@ InfoBeforeFile=setup_info.txt
 Source: "..\*.py";                DestDir: "{app}"; Flags: ignoreversion
 Source: "..\agentic\*.py";        DestDir: "{app}\agentic"; Flags: ignoreversion
 Source: "..\models\*";            DestDir: "{app}\models"; Flags: ignoreversion recursesubdirs
+Source: "..\assets\*";            DestDir: "{app}\assets"; Flags: ignoreversion
 Source: "..\requirements.txt";    DestDir: "{app}"; Flags: ignoreversion
 Source: "..\install.ps1";         DestDir: "{app}"; Flags: ignoreversion
 Source: "..\install.bat";         DestDir: "{app}"; Flags: ignoreversion
@@ -44,8 +47,8 @@ Source: "..\README.md";           DestDir: "{app}"; Flags: ignoreversion
 Source: "..\AGENTIC_PLAN.md";     DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; Comment: "Agentic live-chat translator"
-Name: "{userdesktop}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{userprograms}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\nag.ico"; Comment: "Agentic live-chat translator"
+Name: "{userdesktop}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\nag.ico"; Tasks: desktopicon
 Name: "{userprograms}\{#AppName} - repair or update"; Filename: "{app}\install.bat"; WorkingDir: "{app}"
 
 [Tasks]

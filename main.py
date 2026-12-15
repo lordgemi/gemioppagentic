@@ -588,6 +588,8 @@ def main():
         from PySide6.QtWidgets import QApplication
         from setup_window import SetupWindow
         qapp = QApplication.instance() or QApplication(sys.argv)
+        import gui
+        gui.install_app_icon(qapp)
         proceed = {"ok": False}
 
         def done():

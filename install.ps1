@@ -134,6 +134,8 @@ if (-not $NoShortcut) {
         $lnk.Arguments = "`"$(Join-Path $InstallDir 'main.py')`""
         $lnk.WorkingDirectory = $InstallDir
         $lnk.Description = "NAG-Translate - agentic live-chat translator"
+        $ico = Join-Path $InstallDir "assets\nag.ico"
+        if (Test-Path $ico) { $lnk.IconLocation = "$ico,0" }
         $lnk.Save()
     }
 }

@@ -123,6 +123,22 @@ for _i in range(1, 25):
     _VK_NAME[f"f{_i}"] = 0x6F + _i if _i > 12 else 0x70 + (_i - 1)
 
 
+ICON_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "nag.ico")
+
+
+def install_app_icon(app):
+    """The NAG-Translate icon on every window and on the taskbar. Windows
+    groups a Python app under python.exe's icon unless the process has its
+    own app ID, so that is set first."""
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("lordgemi.NAGTranslate")
+    except Exception:
+        pass
+    if os.path.exists(ICON_PATH):
+        from PySide6.QtGui import QIcon
+        app.setWindowIcon(QIcon(ICON_PATH))
+
+
 def _parse_hotkey(text):
     mods = _MOD_NOREPEAT
     vk = None
@@ -428,6 +444,7 @@ class Overlay(QWidget):
 
     def __init__(self, cfg, on_save=None):
         app = QApplication.instance() or QApplication(sys.argv)
+        install_app_icon(app)
         self.app = app
         super().__init__()
 
@@ -492,6 +509,11 @@ class Overlay(QWidget):
         header.setFixedHeight(26)
         hl = QHBoxLayout(header)
         hl.setContentsMargins(8, 0, 4, 0)
+        if os.path.exists(ICON_PATH):
+            from PySide6.QtGui import QIcon
+            logo = QLabel()
+            logo.setPixmap(QIcon(ICON_PATH).pixmap(16, 16))
+            hl.addWidget(logo)
         title = QLabel("NAG-Translate")
         title.setStyleSheet(f"color: {_MUTED_FG}; font-weight: bold;")
         hl.addWidget(title)
