@@ -42,13 +42,14 @@ Source: "..\models\*";            DestDir: "{app}\models"; Flags: ignoreversion 
 Source: "..\assets\*";            DestDir: "{app}\assets"; Flags: ignoreversion
 Source: "..\requirements.txt";    DestDir: "{app}"; Flags: ignoreversion
 Source: "..\install.ps1";         DestDir: "{app}"; Flags: ignoreversion
+Source: "..\set_shortcut_appid.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\install.bat";         DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md";           DestDir: "{app}"; Flags: ignoreversion
 Source: "..\AGENTIC_PLAN.md";     DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\nag.ico"; Comment: "Agentic live-chat translator"
-Name: "{userdesktop}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\nag.ico"; Tasks: desktopicon
+Name: "{userprograms}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\nag.ico"; AppUserModelID: "lordgemi.NAGTranslate"; Comment: "Agentic live-chat translator"
+Name: "{userdesktop}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\nag.ico"; AppUserModelID: "lordgemi.NAGTranslate"; Tasks: desktopicon
 Name: "{userprograms}\{#AppName} - repair or update"; Filename: "{app}\install.bat"; WorkingDir: "{app}"
 
 [Tasks]

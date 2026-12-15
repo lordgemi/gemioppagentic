@@ -137,6 +137,8 @@ if (-not $NoShortcut) {
         $ico = Join-Path $InstallDir "assets\nag.ico"
         if (Test-Path $ico) { $lnk.IconLocation = "$ico,0" }
         $lnk.Save()
+        # Same app ID as the running app: one taskbar button for pin + window.
+        try { & (Join-Path $InstallDir "set_shortcut_appid.ps1") -Shortcut (Join-Path $dir "NAG-Translate.lnk") | Out-Null } catch { }
     }
 }
 
