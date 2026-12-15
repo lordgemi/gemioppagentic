@@ -1,13 +1,13 @@
-GemiOppagentic - agentic live-chat translator, running fully on your own PC.
+﻿NAG-Translate - agentic live-chat translator, running fully on your own PC.
 
 What this setup does:
-  1. Copies GemiOppagentic to your user folder (no admin rights needed).
+  1. Copies NAG-Translate to your user folder (no admin rights needed).
   2. Opens a window that downloads what the app needs:
        - Python and its packages (about 1.5 GB)
        - Ollama, the local AI runtime, with its speed settings turned on
        - the AI models (about 16 GB)
      This takes a while the first time. Don't close that window.
-  3. Adds GemiOppagentic to the Start Menu (and the desktop, if you want).
+  3. Adds NAG-Translate to the Start Menu (and the desktop, if you want).
 
 Needs: Windows 10/11 64-bit, a graphics card with 8 GB+ memory
 (16 GB recommended) and an up-to-date graphics driver, and about 20 GB free.

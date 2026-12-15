@@ -1,5 +1,5 @@
-﻿; GemiOppagentic Setup.exe (Inno Setup 6).
-; Build:  ISCC.exe setup\GemiOppagentic.iss   ->  setup\Output\GemiOppagentic-Setup.exe
+﻿; NAG-Translate Setup.exe (Inno Setup 6).
+; Build:  ISCC.exe setup\GemiOppagentic.iss   ->  setup\Output\NAG-Translate-Setup.exe
 ;
 ; The wizard copies the app (~20 MB), then runs install.ps1 in a visible
 ; window for the big downloads it can't ship inside an .exe: Python packages
@@ -7,8 +7,8 @@
 ; its Python environment and shortcuts; Ollama and the models are left in
 ; place (other apps may use them) unless the user ticks the box to remove them.
 
-#define AppName "GemiOppagentic"
-#define AppVersion "0.1.0"
+#define AppName "NAG-Translate"
+#define AppVersion "0.2.0"
 #define AppPublisher "lordgemi"
 #define AppURL "https://github.com/lordgemi/gemioppagentic"
 
@@ -83,7 +83,7 @@ begin
   // answers YES when suppressed, which is how a silent test once deleted them.
   RemoveModels := False;
   if not UninstallSilent then
-    RemoveModels := SuppressibleMsgBox('Also remove the AI models GemiOppagentic downloaded (about 16 GB)?' + #13#10 +
+    RemoveModels := SuppressibleMsgBox('Also remove the AI models NAG-Translate downloaded (about 16 GB)?' + #13#10 +
       'Choose No if other apps (GemiOppa, GemiTok) use Ollama.',
       mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
 end;

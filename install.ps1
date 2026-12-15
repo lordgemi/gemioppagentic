@@ -1,15 +1,15 @@
-# GemiOppagentic installer for a fresh Windows PC.
+# NAG-Translate installer for a fresh Windows PC.
 #
 # One line, in PowerShell:
 #   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/lordgemi/gemioppagentic/main/install.ps1 | iex"
 # or download the repo and double-click install.bat.
 #
 # What it does (every step is skipped when already done, so re-running repairs):
-#   1. downloads GemiOppagentic into %LOCALAPPDATA%\GemiOppagentic
+#   1. downloads NAG-Translate into %LOCALAPPDATA%\GemiOppagentic
 #   2. finds Python 3.11, or puts a private copy inside the app folder
 #   3. installs the Python packages (exact versions in requirements.txt)
 #   4. installs Ollama, sets its speed settings, downloads the AI models (~16 GB)
-#   5. adds GemiOppagentic shortcuts to the Desktop and Start Menu
+#   5. adds NAG-Translate shortcuts to the Desktop and Start Menu
 param(
     [string]$InstallDir = "",
     [string]$Source = "",          # install from a local folder instead of GitHub (testing)
@@ -32,7 +32,7 @@ if (-not $InstallDir) {
     if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot "main.py")) -and -not $Source) {
         $InstallDir = $PSScriptRoot                 # run from a downloaded copy: install in place
     } else {
-        $InstallDir = Join-Path $env:LOCALAPPDATA "GemiOppagentic"
+        $InstallDir = Join-Path $env:LOCALAPPDATA "NAG-Translate"
     }
 }
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
@@ -46,15 +46,15 @@ trap {
     if (-not $NoPause) { Read-Host "Press Enter to close" | Out-Null }
     exit 1
 }
-Write-Host "GemiOppagentic will be installed in: $InstallDir"
+Write-Host "NAG-Translate will be installed in: $InstallDir"
 
 # ----- 1. app files ---------------------------------------------------------
 $keep = @("/XD", ".venv", "runtime", "channels", "__pycache__", "/XF", "settings.json", "review_log.jsonl", "install.log")
 if ($Source) {
-    Step "Copying GemiOppagentic from $Source"
+    Step "Copying NAG-Translate from $Source"
     robocopy $Source $InstallDir /E /NFL /NDL /NJH /NJS /NP @keep | Out-Null
 } elseif (-not (Test-Path (Join-Path $InstallDir "main.py")) -or $InstallDir -ne $PSScriptRoot) {
-    Step "Downloading GemiOppagentic"
+    Step "Downloading NAG-Translate"
     $zip = Join-Path $env:TEMP "gemioppagentic.zip"
     $tmp = Join-Path $env:TEMP "gemioppagentic_src"
     Invoke-WebRequest -UseBasicParsing "https://github.com/$Repo/archive/refs/heads/main.zip" -OutFile $zip
@@ -64,6 +64,11 @@ if ($Source) {
     # Never touches settings.json, the learned glossaries or the Python env.
     robocopy $src $InstallDir /E /NFL /NDL /NJH /NJS /NP @keep | Out-Null
     Remove-Item -Recurse -Force $tmp, $zip
+    # Record which version this is, so the app's update button knows.
+    try {
+        $sha = (Invoke-RestMethod -UseBasicParsing "https://api.github.com/repos/$Repo/commits/main").sha
+        if ($sha) { "{""sha"": ""$sha""}" | Set-Content -Encoding ascii (Join-Path $InstallDir "installed_version.json") }
+    } catch { }
 }
 if (-not (Test-Path (Join-Path $InstallDir "main.py"))) { throw "download failed: main.py is missing in $InstallDir" }
 
@@ -124,15 +129,15 @@ if (-not $NoShortcut) {
     $targets = @([Environment]::GetFolderPath("Desktop"),
                  (Join-Path ([Environment]::GetFolderPath("Programs")) ""))
     foreach ($dir in $targets) {
-        $lnk = $shell.CreateShortcut((Join-Path $dir "GemiOppagentic.lnk"))
+        $lnk = $shell.CreateShortcut((Join-Path $dir "NAG-Translate.lnk"))
         $lnk.TargetPath = Join-Path $InstallDir ".venv\Scripts\pythonw.exe"
         $lnk.Arguments = "`"$(Join-Path $InstallDir 'main.py')`""
         $lnk.WorkingDirectory = $InstallDir
-        $lnk.Description = "GemiOppagentic - agentic live-chat translator"
+        $lnk.Description = "NAG-Translate - agentic live-chat translator"
         $lnk.Save()
     }
 }
 
 try { Stop-Transcript | Out-Null } catch { }
-Step "Done. Start GemiOppagentic from the Desktop or Start Menu shortcut."
+Step "Done. Start NAG-Translate from the Desktop or Start Menu shortcut."
 Write-Host "   (or run: `"$(Join-Path $InstallDir '.venv\Scripts\python.exe')`" `"$(Join-Path $InstallDir 'main.py')`")"

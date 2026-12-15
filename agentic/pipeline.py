@@ -64,6 +64,11 @@ class Tools:
         learned.update(extra or {})
         return slang_lexicon.lookup(text, learned)
 
+    def is_viewer(self, term):
+        """Is this a username seen in this chat?"""
+        t = term.strip().lstrip("@").lower()
+        return any(t == (n or "").lower() for n in self.p.viewers.people)
+
     def lexicon_has(self, term):
         return any(h[0].lower() == term.lower() for h in slang_lexicon.lookup(term))
 

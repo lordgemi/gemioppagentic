@@ -41,6 +41,7 @@ class Learner:
                 pass
         self.q = queue.Queue()
         self.pending = set()
+        self.session_learned = self.session_rejected = 0
         threading.Thread(target=self._worker, daemon=True).start()
 
     # learned entries in slang_lexicon's {term: (lang, meaning)} form
@@ -48,7 +49,9 @@ class Learner:
         return {t: (v["lang"], v["meaning"]) for t, v in self.data["learned"].items()}
 
     def counts(self):
-        return len(self.data["learned"]), len(self.data["rejected"])
+        """Learned / reverted THIS session (the badges in the trace window).
+        Entries saved from earlier sessions are still used, just not counted."""
+        return self.session_learned, self.session_rejected
 
     def propose(self, term, meaning, entry):
         term, meaning = (term or "").strip(), (meaning or "").strip()
@@ -58,6 +61,8 @@ class Learner:
         known = {k.lower() for k in self.data["learned"]} | {k.lower() for k in self.data["rejected"]}
         if key in known or key in self.pending or self.t.lexicon_has(term):
             return
+        if self.t.is_viewer(term):
+            return                  # a username is not slang ("cucarachos" = cockroaches)
         self.pending.add(key)
         self.q.put((term, meaning, entry))
         self.trace(entry["id"], "learn", f'proposed "{term}" = {meaning}; testing in the background')
@@ -97,6 +102,7 @@ class Learner:
                     elif verdict == "a":
                         worse += 1
                 if better and not worse:
+                    self.session_learned += 1
                     self.data["learned"][term] = {"lang": origin["lang"], "meaning": meaning,
                                                   "tested_on": len(tests), "better": better,
                                                   "added": time.strftime("%Y-%m-%d %H:%M")}
@@ -106,6 +112,7 @@ class Learner:
                     for e, new in fixes:
                         self.update(e, new, f'learned: {term} = {meaning}')
                 else:
+                    self.session_rejected += 1
                     self.data["rejected"][term] = {"meaning": meaning, "better": better, "worse": worse,
                                                    "when": time.strftime("%Y-%m-%d %H:%M")}
                     self._save()

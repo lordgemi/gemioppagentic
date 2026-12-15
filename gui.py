@@ -314,7 +314,7 @@ class TraceWindow(QWidget):
     def __init__(self):
         super().__init__()
         from PySide6.QtWidgets import QTableWidget, QHeaderView, QAbstractItemView
-        self.setWindowTitle("GemiOppagentic \u2014 agent trace")
+        self.setWindowTitle("NAG-Translate \u2014 agent trace")
         self.resize(780, 440)
         self.setStyleSheet("background-color: #16161a; color: #e6e6ea;")
         lay = QVBoxLayout(self)
@@ -456,7 +456,7 @@ class Overlay(QWidget):
         self._hotkey_filter = _HotkeyFilter()
         self.app.installNativeEventFilter(self._hotkey_filter)
 
-        self.setWindowTitle("GemiOppagentic")
+        self.setWindowTitle("NAG-Translate")
         self.setWindowFlag(Qt.FramelessWindowHint, True)
         self.setMinimumSize(240, 160)
         self.setStyleSheet(_STYLESHEET)
@@ -492,7 +492,7 @@ class Overlay(QWidget):
         header.setFixedHeight(26)
         hl = QHBoxLayout(header)
         hl.setContentsMargins(8, 0, 4, 0)
-        title = QLabel("GemiOppagentic")
+        title = QLabel("NAG-Translate")
         title.setStyleSheet(f"color: {_MUTED_FG}; font-weight: bold;")
         hl.addWidget(title)
         hl.addStretch(1)
@@ -754,7 +754,7 @@ class Overlay(QWidget):
             return
 
         win = QDialog(self)
-        win.setWindowTitle("GemiOppagentic · Settings")
+        win.setWindowTitle("NAG-Translate · Settings")
         win.setWindowFlag(Qt.WindowStaysOnTopHint, True)
         win.setStyleSheet(_STYLESHEET)
         win.finished.connect(self._on_settings_closed)
@@ -772,6 +772,12 @@ class Overlay(QWidget):
         region_btn = QPushButton("Select chat region…")
         region_btn.clicked.connect(self._start_region_pick)
         layout.addWidget(region_btn)
+
+        self._update_btn = QPushButton("Check for update")
+        self._update_btn.setToolTip("Downloads the newest NAG-Translate from GitHub. Your settings, "
+                                    "learned slang and AI models are kept.")
+        self._update_btn.clicked.connect(self._do_update)
+        layout.addWidget(self._update_btn)
 
         bottom = QHBoxLayout()
         self._settings_status = QLabel("changes apply instantly")
@@ -871,14 +877,17 @@ class Overlay(QWidget):
         threading.Thread(target=work, daemon=True).start()
 
     def _update_done(self, version):
-        self._set_settings_status(f"updated to {version} — click to restart", ok=True)
+        self._set_settings_status(f"updated: {version} — restart to use it", ok=True)
         self._update_btn.setText("Restart now")
         self._update_btn.setEnabled(True)
         self._update_btn.clicked.disconnect()
         self._update_btn.clicked.connect(self._restart)
 
     def _update_failed(self, err):
-        self._set_settings_status(f"update failed: {err}", ok=False)
+        if str(err).startswith("already up to date"):
+            self._set_settings_status(str(err), ok=True)
+        else:
+            self._set_settings_status(f"update failed: {err}", ok=False)
         self._update_btn.setEnabled(True)
 
     def _restart(self):

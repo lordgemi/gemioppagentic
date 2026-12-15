@@ -25,7 +25,7 @@ class SetupWindow(QWidget):
     def __init__(self, on_done):
         super().__init__()
         self._on_done = on_done
-        self.setWindowTitle("GemiOppagentic — first-time setup")
+        self.setWindowTitle("NAG-Translate — first-time setup")
         self.resize(520, 260)
         self.setStyleSheet(
             f"QWidget {{ background-color: {_BG}; color: {_TEXT}; "
@@ -40,7 +40,7 @@ class SetupWindow(QWidget):
         v.setContentsMargins(28, 24, 28, 24)
         v.setSpacing(14)
 
-        title = QLabel("Setting up GemiOppagentic")
+        title = QLabel("Setting up NAG-Translate")
         title.setStyleSheet("font-size: 16pt; font-weight: bold;")
         v.addWidget(title)
 

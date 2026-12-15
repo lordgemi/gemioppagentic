@@ -1,4 +1,4 @@
-# GemiOppagentic
+# NAG-Translate
 
 An agentic, fully local live-chat translator for watching foreign streams
 (Twitch, SOOP, or any site): drag a box over the chat and every message, in
@@ -29,7 +29,7 @@ Or download this repository as a zip, unpack it, and double-click `install.bat`.
 
 The installer needs nothing pre-installed except an up-to-date GPU driver. It:
 
-1. downloads GemiOppagentic to `%LOCALAPPDATA%\GemiOppagentic`
+1. downloads NAG-Translate to `%LOCALAPPDATA%\NAG-Translate`
 2. uses Python 3.11 if you have it, otherwise puts a private copy in the app folder
 3. installs the Python packages (exact tested versions, about 1.5 GB)
 4. installs Ollama, turns on its speed settings (flash attention, 3 parallel
@@ -44,7 +44,7 @@ glossaries are kept.
 
 ## Use
 
-Start **GemiOppagentic**, click the gear, choose "Select chat region…" and drag
+Start **NAG-Translate**, click the gear, choose "Select chat region…" and drag
 a box around the stream's chat. Lines appear about half a second after they
 show up in chat. Fixed lines are marked ✎ (hover to see why).
 
@@ -66,7 +66,7 @@ Options are in `config.py` (copy any of them into `settings.json` to override):
 
 ## Graphics card profiles
 
-At install and at every start, GemiOppagentic detects the graphics card
+At install and at every start, NAG-Translate detects the graphics card
 (vendor and real VRAM) and picks a profile: the Ollama speed settings for that
 vendor, and gaming mode by default on cards under 14 GB (it needs ~6.4 GB
 instead of ~10.6 GB). The status bar shows the card and mode. Settings you

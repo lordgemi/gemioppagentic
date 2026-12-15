@@ -18,6 +18,10 @@ from PIL import Image  # noqa: E402
 
 
 class StubSettings:
+    # Tests keep their learned slang in their own channel file, never the
+    # user's real one (they used to share "default").
+    CHANNEL = "_bench_test"
+
     def __getattr__(self, k):
         return getattr(config, k)
 
