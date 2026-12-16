@@ -684,6 +684,10 @@ class Overlay(QWidget):
             _SWP_NOMOVE | _SWP_NOSIZE | _SWP_NOZORDER | _SWP_NOACTIVATE | _SWP_FRAMECHANGED)
 
     def _apply_topmost(self):
+        # Re-asserting z-order while a dropdown list is open pushes the overlay
+        # over the list and Qt closes it ("dropdown closes on its own").
+        if QApplication.activePopupWidget() is not None:
+            return
         flag = _HWND_TOPMOST if bool(self.cfg.ALWAYS_ON_TOP) else _HWND_NOTOPMOST
         _user32.SetWindowPos(
             self._hwnd, flag, 0, 0, 0, 0, _SWP_NOMOVE | _SWP_NOSIZE | _SWP_NOACTIVATE)
