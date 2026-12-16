@@ -141,6 +141,37 @@ class AgenticPipeline:
                     casual=bool(self.s.CASUAL_TONE))
             return self._translators[key]
 
+    def set_gaming_mode(self, gaming):
+        """Swap the translator live: new lines use the new model at once, the
+        old one is unloaded from the GPU to give its VRAM back."""
+        new = self.s.GAMING_TRANSLATOR if gaming else self.s.AGENT_TRANSLATOR
+        with self._tl_lock:
+            old, self.mt_model = self.mt_model, new
+            self._translators.clear()
+        self._mt_cache.clear()
+        if old == new:
+            return
+
+        def work():
+            mode = "gaming mode" if gaming else "normal mode"
+            self.overlay.set_status(f"switching to {mode}…")
+            try:
+                ollama.unload(old, self.url)
+            except Exception:
+                pass
+            try:
+                self.translator_pair("Korean", "English").translate_batch(["안녕"])
+                try:
+                    import gpu_profile
+                    g = gpu_profile.current()["gpu"]
+                    self.overlay.set_status(f'ready · {g["name"]} {g["vram_gb"]:g} GB · {mode}', ok=True)
+                except Exception:
+                    self.overlay.set_status(f"ready · {mode}", ok=True)
+            except Exception as e:
+                self.overlay.set_status(f"{mode}: model load failed: {e}", ok=False)
+
+        threading.Thread(target=work, daemon=True).start()
+
     def translator_for(self, lang):
         name = lang if lang not in ("unknown", "English") else "the original language"
         return self.translator_pair(name, "English")

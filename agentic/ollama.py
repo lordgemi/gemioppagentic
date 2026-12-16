@@ -134,3 +134,12 @@ def tool_args(call):
         except ValueError:
             args = {}
     return args
+
+
+def unload(model, url=URL):
+    """Free a model's VRAM now (keep_alive 0)."""
+    import json as _json, urllib.request as _rq
+    req = _rq.Request(url.rstrip("/") + "/api/generate",
+                      data=_json.dumps({"model": model, "keep_alive": 0}).encode(),
+                      headers={"Content-Type": "application/json"})
+    _rq.urlopen(req, timeout=15).read()

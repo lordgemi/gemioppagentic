@@ -20,7 +20,7 @@ PERSIST_KEYS = GENERAL_KEYS + TRANSLATION_KEYS + ["SAY_AUTO_V1",
     "CAPTURE_REGION", "WINDOW_GEOMETRY"]
 
 # Changing any of these rebuilds the translator (handled in main.py).
-TRANSLATOR_KEYS = set(TRANSLATION_KEYS)
+TRANSLATOR_KEYS = set(TRANSLATION_KEYS) | {"GAMING_MODE"}
 
 def app_dir():
     """Folder the app 'lives' in — next to the .exe when frozen, next to the

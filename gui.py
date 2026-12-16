@@ -877,7 +877,32 @@ class Overlay(QWidget):
                       "in the chat's language (change it next to the box)")
         note.setStyleSheet(f"color: {_MUTED_FG};")
         g.addWidget(note, 0, 0, 1, 4)
+
+        g.addWidget(QLabel("Mode"), 1, 0)
+        self._mode_combo = QComboBox()
+        self._mode_combo.addItem("Normal — best quality (~10.6 GB VRAM)", False)
+        self._mode_combo.addItem("Gaming — lighter, for playing (~6.4 GB VRAM)", True)
+        self._mode_combo.setCurrentIndex(1 if bool(self.cfg.GAMING_MODE) else 0)
+        self._mode_combo.setToolTip(
+            "Normal: Hy-MT3 7B translator, the most accurate.\n"
+            "Gaming: the 1.8B translator, leaves ~4 GB more VRAM for your game.\n"
+            "Switches right away, no restart.")
+        self._mode_combo.currentIndexChanged.connect(self._on_mode_change)
+        g.addWidget(self._mode_combo, 1, 1, 1, 3)
         return sec
+
+    def _on_mode_change(self, idx):
+        if self._building:
+            return
+        gaming = bool(self._mode_combo.itemData(idx))
+        if gaming == bool(self.cfg.GAMING_MODE):
+            return
+        self.cfg.set("GAMING_MODE", gaming)
+        self._schedule_save()
+        self._set_settings_status(
+            "switching to " + ("gaming" if gaming else "normal") + " mode…", ok=True)
+        if self._on_save:
+            self._on_save({"GAMING_MODE"})
 
     # ----- self-update ---------------------------------------------------
     def _do_update(self):

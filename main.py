@@ -548,6 +548,9 @@ class App:
             self._report_health_async()
         if "HOTKEY" in changed:
             self.overlay.register_hotkeys(self.settings.HOTKEY)
+        if "GAMING_MODE" in changed and getattr(self, "pipeline", None) is not None \
+                and hasattr(self.pipeline, "set_gaming_mode"):
+            self.pipeline.set_gaming_mode(bool(self.settings.GAMING_MODE))
 
     def _prompt_region_if_needed(self):
         if not self.settings.CAPTURE_REGION:
