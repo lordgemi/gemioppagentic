@@ -104,6 +104,7 @@ def parse_region(text, apart=False):
             if m and m.group(2).strip() and cand and " " not in cand \
                     and not m.group(2).startswith("//"):
                 name, body = cand, m.group(2).strip()
+        body = body.lstrip(": ") or body
         head, colon, rest = body.partition(":")
         if colon and rest.strip() and _clean_name(head.strip()).lower() == name.lower() != "":
             body = rest.strip()                   # "Ana | Ana : hello": the name was written twice

@@ -1194,11 +1194,11 @@ class Overlay(QWidget):
         self._set_win_ex_style(ex)
 
     def set_locked(self, locked):
-        """Only the lock: mouse passes through or not. Locking lets go of the
+        """Only the lock: the window can't be moved and the mouse passes through
+        it. The typing box stays, reached with its hotkey. Locking lets go of the
         keyboard; unlocking never takes it (that is the typing hotkey)."""
         self.locked = locked
         self._apply_click_through(locked)
-        self._compose.setVisible(not locked)
         if locked and self.isActiveWindow():
             self._leave_typing()
         self._show_lock_state()
@@ -1241,7 +1241,6 @@ class Overlay(QWidget):
             self._leave_typing()
             return
         self._note_other_window()
-        self._compose.setVisible(True)
         self.raise_()
         self.activateWindow()
         self._reverse_edit.setFocus()
@@ -1255,8 +1254,6 @@ class Overlay(QWidget):
 
     def _leave_typing(self):
         self._reverse_edit.clearFocus()
-        if self.locked:
-            self._compose.setVisible(False)
         other = getattr(self, "_other_window", None)
         if other and _user32.IsWindow(other):
             _user32.SetForegroundWindow(other)
@@ -1277,7 +1274,8 @@ class Overlay(QWidget):
         else:
             text, bg, fg = f"\U0001F513 {self.cfg.HOTKEY} ", _HEADER_BG, _LOCK_FG
         self._lock_lbl.setText(text)
-        self._lock_lbl.setToolTip("Lock: the mouse passes through the overlay. The same key unlocks it.")
+        self._lock_lbl.setToolTip("Locked: the overlay can't be moved and clicks pass through it. "
+                                  f"You can still chat: press {self.cfg.HOTKEY_TYPE} to type.\nThe same key unlocks it.")
         self._lock_lbl.setStyleSheet(f"color: {fg}; font-weight: bold; background: transparent;")
         self._header.setStyleSheet(f"QFrame {{ background-color: {_rgba(bg, self._back if bg == _HEADER_BG else max(self._back, 0.6))}; }}"
                                    "QLabel { background: transparent; }")
@@ -1681,7 +1679,7 @@ class Overlay(QWidget):
 
     def changeEvent(self, event):
         """Clicking the unlocked overlay puts the keyboard in the typing box.
-        Locked: the typing box is only there while you type."""
+        Locked: the mouse passes through; the typing hotkey does it."""
         super().changeEvent(event)
         try:
             from PySide6.QtCore import QEvent
@@ -1689,8 +1687,6 @@ class Overlay(QWidget):
                     and not self.locked and not self._reverse_edit.hasFocus()
                     and not isinstance(QApplication.focusWidget(), (QComboBox, QLineEdit))):
                 self._reverse_edit.setFocus()
-            elif event.type() == QEvent.ActivationChange and self.locked and not self.isActiveWindow():
-                self._compose.setVisible(False)
         except (AttributeError, RuntimeError):
             pass
 

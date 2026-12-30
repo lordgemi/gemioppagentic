@@ -123,6 +123,7 @@ class AgenticPipeline:
         self._prev_keys = []                  # the chat lines of the last capture, in order
         self._at_newest = True                # False while the chat is scrolled back
         self._whole_mode, self._whole_t, self._whole_wait = False, 0.0, 1.0
+        self._whole_rows = []
         self._log = collections.deque(maxlen=60)    # [user, text] of every message read, in order
         self._banner_state, self._gpu_note = "", ""
         self._mt_cache = collections.OrderedDict()
@@ -500,6 +501,7 @@ class AgenticPipeline:
         before. Slower than following lines, but works on any background."""
         if not self._whole_mode:
             self._whole_mode = True
+            self._whole_rows = []           # what the last few reads saw in the box
             self._prev_keys = []
             self._trace(0, "time", "chat is over a picture: reading the whole box each time")
         elif time.monotonic() - self._whole_t < self._whole_wait:
@@ -539,6 +541,9 @@ class AgenticPipeline:
                 a, b = _norm(f"{u} {o}"), _norm(f"{v} {m}")
                 if difflib.SequenceMatcher(None, a, b).ratio() > 0.85:
                     return True
+            elif u and u == v:              # "Nuts | Nuts has joined" and "Nuts | has joined"
+                name = _norm(u)
+                o, m = (t[len(name):].strip() if t.startswith(name + " ") else t for t in (o, m))
             return (not u or not v or u == v) and (
                 difflib.SequenceMatcher(None, m, o).ratio() > 0.85 or (len(m) >= 12 and m in o))
 
@@ -678,8 +683,18 @@ class AgenticPipeline:
             rows = [(self.viewers.resolve(m["name"]) if m["name"] else "", _norm(m["text"])) for _i, m in held]
             old, newest = lines.already_read(log, rows, alike)
             self._at_newest = newest or old < len(held)
-            for mi, m in held[old:]:
+            shown = set()
+            if n_lines:
+                shown = lines.still_shown([(_norm(u or ""), t) for u, t in rows], self._whole_rows, alike)
+                if old:                     # the order is clear: it decides, except for glued lines
+                    shown = {j for j in shown if len(rows[j][1]) > max(
+                        (len(t) for r in self._whole_rows for _u, t in r if t and t in rows[j][1]), default=10**6)}
+            for mi, m in [h for j, h in enumerate(held) if j >= old and j not in shown]:
                 on_message(mi, m)
+        if n_lines and found:
+            self._whole_rows = (self._whole_rows + [[
+                (_norm(self.viewers.resolve(m["name"]) or "") if m["name"] else "", _norm(m["text"]))
+                for m in found]])[-3:]
         for k in keys:
             self.seen.add(k)
         # Nothing below waits for the translations: the next frame is read

@@ -431,6 +431,29 @@ def follow(prev, keys):
     return best and best[1:]
 
 
+def still_shown(rows, recent, same):
+    """Which of the rows just read were in the box before: {index}.
+    recent: the rows of the last few reads. A row is the old one when an
+    earlier read has the same text AND it stood at the same height or lower
+    there (chat only moves up). Said again: it is there twice, or lower down."""
+    old = set()
+    for before in recent:
+        free = list(range(len(before)))
+        for j, row in enumerate(rows):
+            i = next((i for i in free if i >= j - 1 and same(before[i], row)), None)
+            if i is not None:
+                free.remove(i)
+                old.add(j)
+        # Lines the model glued together this time ("lol Nuts has left").
+        whole = "".join(u + t for u, t in before).replace(" ", "")
+        for j, (u, t) in enumerate(rows):
+            glued = (u + t).replace(" ", "")
+            if j not in old and glued in whole and not any(
+                    glued in (a + b).replace(" ", "") for a, b in before):
+                old.add(j)
+    return old
+
+
 def already_read(log, read, same):
     """Lost the place in the chat: line up the messages just read with the
     list of messages read before, by order. -> (how many of `read`, from the

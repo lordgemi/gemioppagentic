@@ -84,3 +84,18 @@ if mode == "keys":
         QApplication.sendEvent(ov._hotkey_edit, QKeyEvent(QEvent.KeyPress, 0, mods, 0, vk, 0)); spin(0.05)
         if vk == 0x11: want = "vk97"          # Ctrl alone changes nothing
         print("recorded", repr(cfg.HOTKEY), "expected", repr(want), "code ok:", gui._parse_hotkey(cfg.HOTKEY)[1] == (vk if vk != 0x11 else 0x61))
+
+if mode == "window":
+    # Locked: the typing box stays, takes text and Enter, and clicks still pass through.
+    ov.register_hotkeys("f22", "f21"); said = []
+    ov.set_reverse_handler(lambda *a, **k: said.append(a))
+    ov.set_locked(True); spin(0.2)
+    here = [ov._compose.isVisible()]; pos = ov.pos()
+    ov.toggle_typing(); spin(0.2); here.append(ov._compose.isVisible())
+    from PySide6.QtTest import QTest
+    from PySide6.QtCore import Qt
+    QTest.keyClicks(ov._reverse_edit, "hello"); QTest.keyClick(ov._reverse_edit, Qt.Key_Return); spin(0.3)
+    ex = u.GetWindowLongW(int(ov.winId()), -20)
+    ov._leave_typing(); spin(0.2); here.append(ov._compose.isVisible())
+    print("locked: typing box there before/while/after typing:", here, "| sent:", [x[0] for x in said],
+          "| click-through:", bool(ex & 0x20), "| still locked:", ov.locked, "| not moved:", ov.pos() == pos)

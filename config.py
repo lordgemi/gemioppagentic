@@ -1,7 +1,7 @@
 # App version. An update zip carries the new value; the updater reads it back
 # out to report what it installed.
 APP_NAME = "NAG-Translate"
-VERSION = "0.2.3"  # NAG-Translate (repo: gemioppagentic; forked from GemiOppa 1.15.0)
+VERSION = "0.2.4"  # NAG-Translate (repo: gemioppagentic; forked from GemiOppa 1.15.0)
 
 # ============================================================
 #  GunZ Korean Overlay — DEFAULTS
