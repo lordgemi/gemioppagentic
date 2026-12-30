@@ -7,6 +7,22 @@ import re
 _COLON = re.compile(r"^\s*([^:：]{1,30}?)\s*[:：]\s*(.*)$")
 
 
+_LOOKALIKE = str.maketrans("1i|0", "lllo", "_ .-")
+
+
+def _same_name(a, b):
+    """Is b a misreading of a? Signs that look alike (l/1/I, O/0) and lost
+    underscores: yes. Otherwise only a long name with a letter or two off and
+    the same numbers: Player1 and Player2, Ana and Anna, ENTRY and ENTRY(TEST)
+    are different people."""
+    x, y = a.lower().translate(_LOOKALIKE), b.lower().translate(_LOOKALIKE)
+    if x == y:
+        return True
+    return (min(len(x), len(y)) >= 6 and abs(len(x) - len(y)) <= 1
+            and re.findall(r"\d", x) == re.findall(r"\d", y)
+            and difflib.SequenceMatcher(None, x, y).ratio() >= 0.75)
+
+
 class Viewers:
     def __init__(self):
         self.people = collections.OrderedDict()   # name -> {"langs": Counter, "recent": deque}
@@ -17,8 +33,11 @@ class Viewers:
             return name
         if name in self.people:
             return name
-        best = difflib.get_close_matches(name, list(self.people), n=1, cutoff=0.6)
-        return best[0] if best else name
+        return self._known(name) or name
+
+    def _known(self, name):
+        hits = [n for n in self.people if _same_name(n, name)]
+        return max(hits, key=lambda n: difflib.SequenceMatcher(None, n, name).ratio()) if hits else None
 
     def split(self, line):
         """'luquitas_ar: el boss' -> ('luquitas_ar', 'el boss'). SOOP has no
@@ -30,9 +49,9 @@ class Viewers:
         for n in (2, 1):
             if len(toks) > n:
                 cand = "".join(toks[:n]) if n == 2 else toks[0]
-                hit = difflib.get_close_matches(cand, list(self.people), n=1, cutoff=0.6)
+                hit = self._known(cand)
                 if hit:
-                    return hit[0], " ".join(toks[n:])
+                    return hit, " ".join(toks[n:])
         if len(toks) > 1 and len(toks[0]) >= 3:
             return toks[0], " ".join(toks[1:])        # SOOP: first token is the nick
         return None, line

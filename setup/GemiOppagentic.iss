@@ -8,7 +8,7 @@
 ; place (other apps may use them) unless the user ticks the box to remove them.
 
 #define AppName "NAG-Translate"
-#define AppVersion "0.2.7"
+#define AppVersion "0.2.8"
 #define AppPublisher "lordgemi"
 #define AppURL "https://github.com/lordgemi/gemioppagentic"
 

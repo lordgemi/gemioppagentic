@@ -24,6 +24,11 @@ CASES = {
  "said again, first one gone": (["gemi|w|hello there\nshang|w|haha", "shang|w|haha\ngemi|w|hello there"], 3),
  "gone, back much later": (["SYSTEM|g|" + J, "ana|w|hi", "ana|w|ok then", "bob|w|nice one", "SYSTEM|g|" + J], 5),
  "slang sign stays": (["준호|w|안녕하세요\n민수|w|오늘 뭐해요\n준호|w|2o"] + ["준호|w|2o"] * 3, 3),
+ "notice glued on (photo)": (["Munseok1120|w|개고수네... 5141527 has joined the game.",
+    "Munseok1120|w|개고수네...\nSYSTEM|-|5141527 has joined the game.\nENTRY|w|외로운 사람 발견",
+    "Munseok1120|w|개고수네... 5141527 has joined the game.\nENTRY|w|외로운 사람 발견 5141527 has left the game."], 4),
+ "two notices glued": (["ana|w|wow Nuts has joined the game. Zed has left the game."] * 2, 3),
+ "long name misread": (["노을빛하늘바다|w|안녕하세요\nana|w|hi", "노을빛하늘비다|w|안녕하세요\nana|w|hi"], 2),
  "nothing written": (["NONE"] * 3, 0),
 }
 rng = np.random.default_rng(1); bad = 0

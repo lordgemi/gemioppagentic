@@ -55,7 +55,7 @@ def report(settings, version, url):
         card, pids = vram.Counters().sample()
         rows = []
         for p, b in pids.items():
-            m = re.search(r"--model\s+\"?\S*sha256-([0-9a-f]{8})", vram.command_line(p))
+            m = re.search(r"(?:--model|\s-m)[\s=].*?sha256-([0-9a-f]{8})", vram.command_line(p))
             if m:
                 rows.append(f"model {m.group(1)} {b / 2**30:.1f} GB")
         return f"whole card {card / 2**30:.1f} GB; " + "; ".join(rows)

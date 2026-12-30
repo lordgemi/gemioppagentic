@@ -80,6 +80,25 @@ def _clean_name(name):
     return name
 
 
+# The game's own line, which the model likes to hang on the message above it.
+_GAME_NOTICE = re.compile(r"\s*(\S+ has (?:joined|left) the (?:game|room|match|server)\b[.!]?)\s*", re.I)
+
+
+def _split_notices(messages):
+    """'Ana: gg Nuts has joined the game.' -> Ana's 'gg' and the notice."""
+    out = []
+    for m in messages:
+        parts = [p.strip() for p in _GAME_NOTICE.split(m["text"])]
+        if sum(bool(p) for p in parts) < 2:
+            out.append(m)
+            continue
+        for i, p in enumerate(parts):           # odd ones are the notices
+            if p:
+                out.append({"name": None, "colour": None, "text": p, "kind": "system"} if i % 2
+                           else dict(m, text=p))
+    return out
+
+
 def parse_region(text, apart=False):
     """The model's 'username | colour | message' rows -> messages:
     [{"name": str|None, "colour": word|None, "text": str, "kind": "msg"|"cut"|"system"}]
@@ -140,6 +159,8 @@ def parse_region(text, apart=False):
             out.append({"name": None, "colour": None, "text": body, "kind": "system"})
         else:
             out.append({"name": name, "colour": colour, "text": body, "kind": "msg"})
+    if apart:
+        out = _split_notices(out)
     return [m for m in out if re.search(r"\w", m["text"])          # emoji/emote-only: nothing to translate
             and not _PICTURE_ONLY.fullmatch(m["text"].strip())]
 

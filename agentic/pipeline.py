@@ -551,7 +551,9 @@ class AgenticPipeline:
             elif u and u == v:              # "Nuts | Nuts has joined" and "Nuts | has joined"
                 name = _norm(u)
                 o, m = (t[len(name):].strip() if t.startswith(name + " ") else t for t in (o, m))
-            return (not u or not v or u == v) and (
+            # A name misread beyond recognition still counts as the same line.
+            near = not u or not v or u == v or difflib.SequenceMatcher(None, u, v).ratio() >= 0.6
+            return near and (
                 difflib.SequenceMatcher(None, m, o).ratio() > 0.85 or (len(m) >= 12 and m in o))
 
         def is_context(user, msg):
