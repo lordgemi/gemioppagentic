@@ -99,3 +99,15 @@ if mode == "window":
     ov._leave_typing(); spin(0.2); here.append(ov._compose.isVisible())
     print("locked: typing box there before/while/after typing:", here, "| sent:", [x[0] for x in said],
           "| click-through:", bool(ex & 0x20), "| still locked:", ov.locked, "| not moved:", ov.pos() == pos)
+
+if mode == "window":
+    # Alt+Tab to the overlay (no hotkey): the cursor must be in the typing box, locked or not.
+    from PySide6.QtWidgets import QWidget
+    game = QWidget(); game.setWindowTitle("game"); game.show(); spin(0.2)
+    ex = u.GetWindowLongW(int(ov.winId()), -20)
+    print("alt+tab: listed in the switcher:", not (ex & 0x80) or bool(ex & 0x40000))
+    for locked in (True, False):
+        ov.set_locked(locked); ov._reverse_edit.clearFocus(); game.activateWindow(); spin(0.3)
+        away = ov.isActiveWindow()
+        ov.activateWindow(); spin(0.3)
+        print(f"alt+tab, locked={locked}: overlay active {away} > {ov.isActiveWindow()}, cursor in typing box: {ov._reverse_edit.hasFocus()}, still locked: {ov.locked}")

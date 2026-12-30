@@ -1678,13 +1678,13 @@ class Overlay(QWidget):
         self._apply_say_langs()
 
     def changeEvent(self, event):
-        """Clicking the unlocked overlay puts the keyboard in the typing box.
-        Locked: the mouse passes through; the typing hotkey does it."""
+        """Coming to the overlay (Alt+Tab, or a click while unlocked) puts the
+        cursor in the typing box, locked or not."""
         super().changeEvent(event)
         try:
             from PySide6.QtCore import QEvent
             if (event.type() == QEvent.ActivationChange and self.isActiveWindow()
-                    and not self.locked and not self._reverse_edit.hasFocus()
+                    and not self._reverse_edit.hasFocus()
                     and not isinstance(QApplication.focusWidget(), (QComboBox, QLineEdit))):
                 self._reverse_edit.setFocus()
         except (AttributeError, RuntimeError):
