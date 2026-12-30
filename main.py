@@ -187,6 +187,11 @@ class App:
             self.overlay.set_status("Ollama restarted", ok=True)
 
     def _report_health_async(self):
+        # The agentic pipeline loads both models itself and says so. This older
+        # check overwrote that with "Waiting" while a model was still loading.
+        if getattr(self, "pipeline", None) is not None:
+            return
+
         def _run():
             ok, msg = self.translator.health_check()
             if not ok:

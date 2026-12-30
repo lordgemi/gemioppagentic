@@ -49,6 +49,9 @@ class StubOverlay:
     def set_status(self, text, ok=None):
         print(f'STAT  {text}', flush=True)
 
+    def set_progress(self, kind, title="", detail=""):
+        print(f'BANNER [{kind or "hidden"}] {title}', flush=True)
+
     def set_agent_stats(self, text):
         self.stats = text
 

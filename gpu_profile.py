@@ -96,7 +96,7 @@ def choose(gpu=None):
     row = PROFILES.get(gpu["vendor"], PROFILES["other"])
     settings = dict(row["settings"])
     if 0 < gpu["vram_gb"] < NORMAL_MODE_MIN_GB:
-        settings.setdefault("GAMING_MODE", True)   # 6.4 GB instead of 10.6 GB
+        settings.setdefault("GAMING_MODE", True)   # 6.6 GB instead of 10.6 GB
     tier = f'{int(round(gpu["vram_gb"]))}gb' if gpu["vram_gb"] else "unknown"
     return {"name": f'{gpu["vendor"]}-{tier}', "gpu": gpu,
             "ollama": dict(row["ollama"]), "settings": settings}

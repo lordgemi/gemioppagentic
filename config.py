@@ -1,7 +1,7 @@
 # App version. An update zip carries the new value; the updater reads it back
 # out to report what it installed.
 APP_NAME = "NAG-Translate"
-VERSION = "0.2.0"  # NAG-Translate (repo: gemioppagentic; forked from GemiOppa 1.15.0)
+VERSION = "0.2.1"  # NAG-Translate (repo: gemioppagentic; forked from GemiOppa 1.15.0)
 
 # ============================================================
 #  GunZ Korean Overlay — DEFAULTS
@@ -141,7 +141,7 @@ SHOW_TRACE = True               # agent trace window (thought -> tool -> result)
 AGENT_DEEP_BUDGET_S = 8.0       # most time the deep-fix loop may spend on one line
 PADDLE_SECOND_OPINION = False   # also read with PaddleOCR (16 ms); disagreement = a warning sign
 VISION_PARALLEL = 2             # lines read at once (Ollama serves 2 in parallel by default)
-SKIP_ENGLISH = True             # English chat needs no subtitle
+SKIP_ENGLISH = True             # English chat is shown as it is, not translated
 AGENT_MAX_RETRIES = 5           # a fix cut off by new chat is retried this many times
 AGENT_YIELDS = True             # agent pauses while new lines are read (False = run side by side)
 

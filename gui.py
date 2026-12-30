@@ -30,7 +30,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication, QWidget, QDialog, QLabel, QLineEdit, QCheckBox, QComboBox,
     QSlider, QPushButton, QGroupBox, QScrollArea, QSizeGrip,
-    QVBoxLayout, QHBoxLayout, QGridLayout, QFrame, QPlainTextEdit,
+    QVBoxLayout, QHBoxLayout, QGridLayout, QFrame, QPlainTextEdit, QProgressBar,
 )
 
 # ----- Win32 constants -------------------------------------------------
@@ -344,13 +344,26 @@ class TraceWindow(QWidget):
 
     MAX_ROWS = 400            # older steps are dropped (keeps it fast)
 
-    def __init__(self):
+    def __init__(self, memory=None):
         super().__init__()
-        from PySide6.QtWidgets import QTableWidget, QHeaderView, QAbstractItemView
+        from PySide6.QtWidgets import QTableWidget, QHeaderView, QAbstractItemView, QTabWidget
         self.setWindowTitle("NAG-Translate \u2014 agent trace")
-        self.resize(780, 440)
+        self.resize(780, 480)
         self.setStyleSheet("background-color: #16161a; color: #e6e6ea;")
-        lay = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(6, 6, 6, 6)
+        self.memory = memory
+        self.tabs = QTabWidget()
+        self.tabs.setStyleSheet(
+            "QTabWidget::pane { border: none; }"
+            "QTabBar::tab { background: #1c1c24; color: #9a9aa6; padding: 7px 18px; margin-right: 2px; }"
+            "QTabBar::tab:selected { background: #2b2b36; color: #f2f2f5; font-weight: bold; }")
+        outer.addWidget(self.tabs)
+        page = QWidget()
+        self.tabs.addTab(page, "Agent trace")
+        if memory is not None:
+            self.tabs.addTab(memory, "Video memory")
+        lay = QVBoxLayout(page)
         chips = QHBoxLayout()
         self._chips = {}
         for key, label, col in (("flagged", "Flagged", "#f0a040"), ("fixed", "Fixed", "#58d070"),
@@ -448,7 +461,146 @@ class _StatsSink:
         self._win.set_counts(text)
 
 
+class MemoryChart(QWidget):
+    """NAG-Translate's video memory over the last three minutes."""
+
+    SPAN = 180
+
+    def __init__(self):
+        super().__init__()
+        self.points, self.top, self._mouse = collections.deque(), 16.0, None
+        self.setMinimumHeight(150)
+        self.setMouseTracking(True)
+
+    def add(self, gb):
+        now = time.monotonic()
+        self.points.append((now, gb))
+        while self.points and now - self.points[0][0] > self.SPAN:
+            self.points.popleft()
+        self.update()
+
+    def mouseMoveEvent(self, event):
+        self._mouse = event.position().x()
+        self.update()
+
+    def leaveEvent(self, event):
+        self._mouse = None
+        self.update()
+
+    def paintEvent(self, event):
+        from PySide6.QtCore import QPointF, QRectF
+        from PySide6.QtGui import QPolygonF
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        area = QRectF(44, 10, self.width() - 60, self.height() - 34)
+        top = max(1.0, self.top)
+        y = lambda gb: area.bottom() - area.height() * min(gb, top) / top
+        f = p.font()
+        f.setPointSizeF(8.5)
+        p.setFont(f)
+        step = 4 if top > 8 else 2
+        for gb in range(0, int(top) + 1, step):
+            p.setPen(QColor("#2a2a33"))
+            p.drawLine(QPointF(area.left(), y(gb)), QPointF(area.right(), y(gb)))
+            p.setPen(QColor("#9a9aa6"))
+            p.drawText(QRectF(0, y(gb) - 8, 38, 16), Qt.AlignRight | Qt.AlignVCenter, f"{gb} GB")
+        under = QRectF(area.left(), area.bottom() + 5, area.width(), 16)
+        p.drawText(under, Qt.AlignLeft, "3 min ago")
+        p.drawText(under, Qt.AlignRight, "now")
+        if len(self.points) < 2:
+            return
+        now = self.points[-1][0]
+        pts = [QPointF(area.right() - area.width() * (now - t) / self.SPAN, y(gb)) for t, gb in self.points]
+        blue = QColor("#3987e5")
+        wash = QColor(blue)
+        wash.setAlphaF(0.12)
+        p.setPen(Qt.NoPen)
+        p.setBrush(wash)
+        p.drawPolygon(QPolygonF([QPointF(pts[0].x(), area.bottom())] + pts
+                                + [QPointF(pts[-1].x(), area.bottom())]))
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(blue, 2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.drawPolyline(QPolygonF(pts))
+        mark = pts[-1]
+        if self._mouse is not None:
+            i = min(range(len(pts)), key=lambda i: abs(pts[i].x() - self._mouse))
+            mark = pts[i]
+            p.setPen(QColor("#5a5a66"))
+            p.drawLine(QPointF(mark.x(), area.top()), QPointF(mark.x(), area.bottom()))
+            tip = f"{self.points[i][1]:.1f} GB, {now - self.points[i][0]:.0f} s ago"
+            wide = p.fontMetrics().horizontalAdvance(tip) + 14
+            box = QRectF(min(mark.x() + 8, area.right() - wide), area.top(), wide, 20)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor("#2b2b36"))
+            p.drawRoundedRect(box, 4, 4)
+            p.setPen(QColor(_TEXT_FG))
+            p.drawText(box, Qt.AlignCenter, tip)
+        p.setPen(QPen(QColor("#16161a"), 2))
+        p.setBrush(blue)
+        p.drawEllipse(mark, 5, 5)
+
+
+class MemoryTab(QWidget):
+    """Live video memory: the total, each AI model, and the whole card."""
+
+    def __init__(self, names, card_name, card_gb):
+        """names: [(model id, label, what it does)]"""
+        super().__init__()
+        self.card_gb = card_gb or 16.0
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(14, 12, 14, 10)
+        lay.setSpacing(10)
+        head = QHBoxLayout()
+        self.total = QLabel("0.0 GB")
+        self.total.setStyleSheet("font-size: 30pt; font-weight: bold;")
+        head.addWidget(self.total)
+        side = QLabel(f"video memory used by NAG-Translate<br>"
+                      f"<span style='color:#9a9aa6'>{html.escape(card_name)}, {self.card_gb:g} GB</span>")
+        side.setStyleSheet("font-size: 10.5pt;")
+        head.addWidget(side, 1, Qt.AlignVCenter)
+        lay.addLayout(head)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(8)
+        grid.setColumnStretch(1, 1)
+        self.rows = {}
+        for r, (key, label, job) in enumerate(names + [("", "Whole card", "everything, Windows and other apps too")]):
+            name = QLabel(f"<b>{html.escape(label)}</b><br><span style='color:#9a9aa6'>{html.escape(job)}</span>")
+            name.setStyleSheet("font-size: 9.5pt;")
+            bar = QProgressBar()
+            bar.setRange(0, 1000)
+            bar.setTextVisible(False)
+            bar.setFixedHeight(14)
+            col = "#3987e5" if key else "#6a6a76"
+            bar.setStyleSheet("QProgressBar { background: #24242c; border: none; border-radius: 4px; }"
+                              f"QProgressBar::chunk {{ background: {col}; border-radius: 4px; }}")
+            val = QLabel("")
+            val.setMinimumWidth(92)
+            val.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            val.setStyleSheet("font-size: 12pt; font-weight: bold;")
+            for c, w in enumerate((name, bar, val)):
+                grid.addWidget(w, r, c)
+            self.rows[key] = (bar, val)
+        lay.addLayout(grid)
+        self.chart = MemoryChart()
+        self.chart.top = self.card_gb
+        lay.addWidget(self.chart, 1)
+
+    def show_usage(self, card, models):
+        total = sum(models.values()) / 1024 ** 3
+        self.total.setText(f"{total:.1f} GB")
+        self.chart.add(total)
+        for key, (bar, val) in self.rows.items():
+            gb = (models.get(key, 0) if key else card) / 1024 ** 3
+            bar.setValue(round(1000 * min(1.0, gb / self.card_gb)))
+            on = gb >= 0.05
+            val.setText(f"{gb:.1f} GB" if on else "not loaded")
+            val.setStyleSheet("font-size: 12pt; font-weight: bold;" if on
+                              else "font-size: 9.5pt; color: #9a9aa6;")
+
+
 class Overlay(QWidget):
+    _memorySignal = Signal(object, object)
     _rowSignal = Signal(dict)
     _statusSignal = Signal(str, object)
     _invokeSignal = Signal(object)
@@ -458,6 +610,7 @@ class Overlay(QWidget):
     _colorSignal = Signal(int, str)
     _traceSignal = Signal(int, str, str)
     _agentStatsSignal = Signal(str)
+    _progressSignal = Signal(str, str, str)
 
     def __init__(self, cfg, on_save=None):
         app = QApplication.instance() or QApplication(sys.argv)
@@ -485,6 +638,10 @@ class Overlay(QWidget):
         self._colorSignal.connect(self._render_color)
         self._traceSignal.connect(self._render_trace)
         self._agentStatsSignal.connect(self._render_agent_stats)
+        self._progressSignal.connect(self._render_progress)
+        self._memorySignal.connect(self._render_memory)
+        self._memory = None              # latest (card bytes, {model: bytes})
+        self._memory_names = []
         self._trace_win = None
 
         self._hotkey_filter = _HotkeyFilter()
@@ -516,6 +673,115 @@ class Overlay(QWidget):
         self._topmost_timer.start(2000)
         self._build_tray()
 
+    # ----- what is happening right now ---------------------------------------
+    def _build_banner(self):
+        """The strip under the title: loading steps with a running clock, or
+        why nothing is being translated. Hidden while all is well."""
+        box = self._banner = QFrame(self)
+        box.setObjectName("banner")
+        lay = QVBoxLayout(box)
+        lay.setContentsMargins(10, 8, 10, 8)
+        lay.setSpacing(5)
+        top = QHBoxLayout()
+        self._banner_title = QLabel("")
+        self._banner_title.setWordWrap(True)
+        self._banner_time = QLabel("")
+        self._banner_time.setStyleSheet(f"color: {_TEXT_FG}; font-size: 10pt; background: transparent;")
+        top.addWidget(self._banner_title, 1)
+        top.addWidget(self._banner_time, 0, Qt.AlignTop)
+        lay.addLayout(top)
+        bar = self._banner_bar = QProgressBar()
+        bar.setRange(0, 0)                      # moving, no made-up percentage
+        bar.setTextVisible(False)
+        bar.setFixedHeight(5)
+        bar.setStyleSheet(f"QProgressBar {{ background: {_BG}; border: none; border-radius: 2px; }}"
+                          f"QProgressBar::chunk {{ background: {_USER_ACCENT}; border-radius: 2px; }}")
+        lay.addWidget(bar)
+        self._banner_detail = QLabel("")
+        self._banner_detail.setWordWrap(True)
+        self._banner_detail.setStyleSheet("color: #b4b4c0; font-size: 8.5pt; background: transparent;")
+        lay.addWidget(self._banner_detail)
+        self._banner_mem = QLabel("")
+        self._banner_mem.setWordWrap(True)
+        self._banner_mem.setStyleSheet(f"color: {_TEXT_FG}; font-size: 9pt; background: transparent;")
+        lay.addWidget(self._banner_mem)
+        self._banner_kind, self._banner_t0 = "", 0.0
+        self._banner_timer = QTimer(self)
+        self._banner_timer.timeout.connect(self._tick_banner)
+        box.hide()
+        return box
+
+    def set_progress(self, kind, title="", detail=""):
+        """Thread-safe. kind: 'busy' (moving bar + clock), 'info', 'bad', or
+        '' to hide. The clock keeps running from one busy step to the next."""
+        self._progressSignal.emit(kind or "", title, detail)
+
+    def _render_progress(self, kind, title, detail):
+        if not kind:
+            self._banner_kind = ""
+            self._banner_timer.stop()
+            self._banner.hide()
+            return
+        if kind == "busy" and self._banner_kind != "busy":
+            self._banner_t0 = time.monotonic()
+        self._banner_kind, self._banner_text = kind, detail
+        col = {"busy": _USER_ACCENT, "info": _OK_FG, "bad": _ERR_FG}.get(kind, _USER_ACCENT)
+        self._banner.setStyleSheet(
+            f"QFrame#banner {{ background-color: {_FIELD_BG}; border-left: 3px solid {col}; }}")
+        self._banner_title.setStyleSheet(
+            f"color: {col}; font-size: 10pt; font-weight: bold; background: transparent;")
+        self._banner_title.setText(title)
+        self._banner_detail.setText(detail)
+        self._banner_detail.setVisible(bool(detail))
+        self._banner_bar.setVisible(kind == "busy")
+        self._banner_time.setVisible(kind == "busy")
+        self._banner_memory()
+        if kind == "busy":
+            self._banner_timer.start(1000)
+            self._tick_banner()
+        else:
+            self._banner_timer.stop()
+        self._banner.show()
+
+    def _tick_banner(self):
+        sec = int(time.monotonic() - self._banner_t0)
+        self._banner_time.setText(f"{sec // 60}:{sec % 60:02d}")
+        if sec >= 90:
+            self._banner_detail.setText(
+                "Taking longer than usual. A game or another app may be using the video "
+                "memory: close it, or pick Gaming mode in Settings (needs less).")
+            self._banner_detail.setVisible(True)
+
+    # ----- live video memory -------------------------------------------------
+    def watch_memory(self, url, names):
+        """names: [(model id, label, what it does)]. Feeds the Video memory
+        tab and the loading banner."""
+        from agentic import vram
+        self._memory_names = list(names)
+        self._monitor = vram.Monitor(url, [n[0] for n in names],
+                                     lambda card, models: self._memorySignal.emit(card, models))
+
+    def _render_memory(self, card, models):
+        self._memory = (card, models)
+        self._banner_memory()
+        win = self._trace_win
+        if win is not None and win.memory is not None:
+            win.memory.show_usage(card, models)
+
+    def _banner_memory(self):
+        """While loading: what each model takes in video memory right now."""
+        parts = []
+        if self._banner_kind == "busy" and self._memory:
+            parts = [f"{label} {self._memory[1].get(key, 0) / 1024 ** 3:.1f} GB"
+                     for key, label, _job in self._memory_names if self._memory[1].get(key, 0) > 5e7]
+        self._banner_mem.setText("Video memory: " + "  ·  ".join(parts) if parts else "")
+        self._banner_mem.setVisible(bool(parts))
+
+    def open_agent_window(self):
+        win = self._ensure_trace_window(force=True)
+        win.showNormal()
+        win.raise_()
+
     # ----- tray icon ---------------------------------------------------------
     def _build_tray(self):
         """An icon by the clock: the way back in when the overlay is locked or
@@ -527,6 +793,7 @@ class Overlay(QWidget):
         menu = self._tray_menu = QMenu()
         self._tray_lock = menu.addAction("Lock", self._tray_toggle)
         menu.addAction("Show overlay", self.bring_back)
+        menu.addAction("Agent trace and video memory", self.open_agent_window)
         menu.addAction("Settings…", self._tray_settings)
         menu.addSeparator()
         menu.addAction("Quit NAG-Translate", self.close)
@@ -595,6 +862,7 @@ class Overlay(QWidget):
         title.mousePressEvent = self._drag_start
         title.mouseMoveEvent = self._drag_move
         root.addWidget(header)
+        root.addWidget(self._build_banner())
 
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
@@ -947,7 +1215,7 @@ class Overlay(QWidget):
         g.addWidget(QLabel("Mode"), 1, 0)
         self._mode_combo = QComboBox()
         self._mode_combo.addItem("Normal — best quality (~10.6 GB VRAM)", False)
-        self._mode_combo.addItem("Gaming — lighter, for playing (~6.4 GB VRAM)", True)
+        self._mode_combo.addItem("Gaming — lighter, for playing (~6.6 GB VRAM)", True)
         self._mode_combo.setCurrentIndex(1 if bool(self.cfg.GAMING_MODE) else 0)
         self._mode_combo.setToolTip(
             "Normal: Hy-MT3 7B translator, the most accurate.\n"
@@ -1355,9 +1623,14 @@ class Overlay(QWidget):
                 entry["widget"].setToolTip(note)
                 break
 
-    def _ensure_trace_window(self):
-        if self._trace_win is None and bool(getattr(self.cfg, "SHOW_TRACE", False)):
-            self._trace_win = TraceWindow()
+    def _ensure_trace_window(self, force=False):
+        if self._trace_win is None and (force or bool(getattr(self.cfg, "SHOW_TRACE", False))):
+            memory = None
+            if self._memory_names:
+                import gpu_profile
+                card = gpu_profile.current()["gpu"]
+                memory = MemoryTab(self._memory_names, card["name"], card["vram_gb"])
+            self._trace_win = TraceWindow(memory)
             self._trace_win.show()
         return self._trace_win
 

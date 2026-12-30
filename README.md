@@ -68,7 +68,7 @@ Options are in `config.py` (copy any of them into `settings.json` to override):
 
 At install and at every start, NAG-Translate detects the graphics card
 (vendor and real VRAM) and picks a profile: the Ollama speed settings for that
-vendor, and gaming mode by default on cards under 14 GB (it needs ~6.4 GB
+vendor, and gaming mode by default on cards under 14 GB (it needs ~6.6 GB
 instead of ~10.6 GB). The status bar shows the card and mode. Settings you
 choose yourself always win. On a new PC, `bench\gpu_check.py` measures speed
 and accuracy there (~10 minutes) so the profile can be tuned from real numbers.

@@ -150,3 +150,12 @@ def unload(model, url=URL):
                       data=_json.dumps({"model": model, "keep_alive": 0}).encode(),
                       headers={"Content-Type": "application/json"})
     _rq.urlopen(req, timeout=15).read()
+
+
+def gpu_share(models, url=URL):
+    """How much of these loaded models sits in video memory (0-1), or None."""
+    with urllib.request.urlopen(url.rstrip("/") + "/api/ps", timeout=5) as r:
+        rows = [m for m in json.loads(r.read()).get("models", [])
+                if m.get("name") in models or m.get("model") in models]
+    size = sum(m.get("size", 0) for m in rows)
+    return sum(m.get("size_vram", 0) for m in rows) / size if size else None

@@ -396,3 +396,48 @@ class ChatFloor:
         if self.y is None:
             return len(bands)
         return sum(1 for a, _b in bands if a < self.y - 1)
+
+
+def follow(prev, keys):
+    """Where the chat went between two captures. -> (first_new, end) or None
+    when the two can't be lined up (jumped a whole screen, all pixels changed).
+
+    Lines are matched by their ORDER, not by "seen before": the same viewer
+    saying the same thing again is a new line further down, even though it
+    looks exactly like the earlier one."""
+    # A site's bar or input field under the chat stays put while chat moves.
+    still = 0
+    while still < min(len(prev), len(keys)) and prev[-1 - still] == keys[-1 - still]:
+        still += 1
+    best = None
+    for s in range(len(prev)):
+        for t in ((0, still) if still else (0,)):
+            end = len(keys) - t
+            n = min(len(prev) - t - s, end)
+            hits = [i for i in range(n) if keys[i] == prev[i + s]]
+            score = 2 * len(hits) - n              # matches minus mismatches
+            if hits and score > 0 and (best is None or score > best[0]):
+                best = (score, hits[-1] + 1, end)
+    return best and best[1:]
+
+
+def already_read(log, read, same):
+    """Lost the place in the chat: line up the messages just read with the
+    list of messages read before, by order. -> (how many of `read`, from the
+    top, are old, whether that reaches the newest known message).
+
+    One message that happens to say the same as an old one proves nothing
+    (people repeat themselves); a run of them in the same order does."""
+    n, m = len(log), len(read)
+    score = [[0] * (m + 1) for _ in range(n + 1)]
+    best = (0, 0, 0)
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            hit = 2 if same(log[i - 1], read[j - 1]) else -1
+            score[i][j] = max(0, score[i - 1][j - 1] + hit, score[i - 1][j] - 1, score[i][j - 1] - 1)
+            if hit == 2 and (score[i][j], i) >= best[:2]:
+                best = (score[i][j], i, j)
+    sc, i, j = best
+    if sc >= 3 or (sc == 2 and i == n and j == 1):
+        return j, i == n
+    return 0, True

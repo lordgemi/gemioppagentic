@@ -101,6 +101,14 @@ class Tools:
         return self.p.agent.dry_fix(entry, extra)
 
 
+def model_label(model):
+    """'hf.co/tencent/Hy-MT3-7B-GGUF:Q4_K_M' -> 'Hy-MT3 7B', for people."""
+    m = str(model).split("/")[-1].lower()
+    size = re.search(r"(\d+(?:\.\d+)?)b\b", m)
+    family = "Hy-MT3" if "hy-mt3" in m else re.split(r"[:-]", m)[0].capitalize()
+    return f"{family} {size.group(1)}B" if size else family
+
+
 class AgenticPipeline:
     def __init__(self, app):
         self.app, self.s, self.overlay = app, app.settings, app.overlay
@@ -112,6 +120,10 @@ class AgenticPipeline:
         self.session, self.viewers = Session(), Viewers()
         self.seen = lines.SeenLines()
         self.floor = lines.ChatFloor()
+        self._prev_keys = []                  # the chat lines of the last capture, in order
+        self._at_newest = True                # False while the chat is scrolled back
+        self._log = collections.deque(maxlen=60)    # [user, text] of every message read, in order
+        self._banner_state, self._gpu_note = "", ""
         self._mt_cache = collections.OrderedDict()
         self._show_lock = threading.Lock()
         self._pending = set()                 # (user, text) of messages still being translated
@@ -156,20 +168,21 @@ class AgenticPipeline:
         def work():
             mode = "gaming mode" if gaming else "normal mode"
             self.overlay.set_status(f"switching to {mode}…")
+            self._say("busy", f"Switching to {mode}: loading {model_label(new)}", "Usually a few seconds.")
             try:
                 ollama.unload(old, self.url)
             except Exception:
                 pass
             try:
-                self.translator_pair("Korean", "English").translate_batch(["안녕"])
-                try:
-                    import gpu_profile
-                    g = gpu_profile.current()["gpu"]
-                    self.overlay.set_status(f'ready · {g["name"]} {g["vram_gb"]:g} GB · {mode}', ok=True)
-                except Exception:
-                    self.overlay.set_status(f"ready · {mode}", ok=True)
+                self._load_translator()
+                self._ready_status()
+                self._warn_if_not_on_gpu()
+                self._banner_state = "slow" if self._gpu_note else "ok"
+                self._say("bad" if self._gpu_note else "", "Working, but slow", self._gpu_note)
             except Exception as e:
                 self.overlay.set_status(f"{mode}: model load failed: {e}", ok=False)
+                self._banner_state = "error"
+                self._say("bad", f"Could not load the {mode} translator", str(e))
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -228,25 +241,95 @@ class AgenticPipeline:
             f'learned {learned}, rejected {rejected}')
 
     # ----------------------------------------------------------- workers
+    def _say(self, kind, title="", detail=""):
+        """The banner on the overlay (tests' stub overlays may not have one)."""
+        fn = getattr(self.overlay, "set_progress", None)
+        if fn is not None:
+            fn(kind, title, detail)
+
     def warm_up(self):
-        """Load the vision/agent model and the translator before the first
-        line arrives (cold, the first frame took 35 s; warm, ~1 s)."""
-        self.overlay.set_status("loading models (first start)…")
+        """Load both models before the first line arrives (cold, the first
+        frame took 35 s; warm, ~1 s), saying which step it is on. Keeps trying:
+        nothing can be read until both are there."""
+        steps = [(f"Step 1 of 3: loading {model_label(self.s.VISION_MODEL)}, the chat reader", self._load_reader),
+                 (f"Step 2 of 3: loading {model_label(self.mt_model)}, the translator", self._load_translator)]
+        for title, load in steps:
+            while not self.app.stop_evt.is_set():
+                self.overlay.set_status("loading AI models…")
+                self._say("busy", title, "Usually under a minute. The first start after turning on the "
+                          "PC is the slowest." + (" Your chat is read as soon as this is done."
+                                                  if self.s.CAPTURE_REGION else
+                                                  " You can already select the chat region in Settings (⚙)."))
+                try:
+                    load()
+                    break
+                except Exception as e:
+                    review_log.record("load_failed", step=title, error=str(e))
+                    self.overlay.set_status(f"model load failed: {e}", ok=False)
+                    self._say("bad", "An AI model could not be loaded. Trying again…", str(e))
+                    recover = getattr(self.app, "_recover_ollama", None)
+                    if recover is not None and "HTTP Error" not in str(e):
+                        recover(RuntimeError("unreachable"))     # starts Ollama when it isn't running
+                    self.app.stop_evt.wait(5)
+        self._ready_status()
+        self._warn_if_not_on_gpu()
+
+    def _load_reader(self):
+        ollama.chat(self.s.VISION_MODEL, [{"role": "user", "content": "hi"}], num_predict=1, timeout=300)
+        langid.detect("hola que tal amigos")          # lingua loads lazily: 1.65 s on first use
+
+    def _load_translator(self):
+        ollama.chat(self.mt_model, [{"role": "user", "content": "hi"}], num_predict=1, timeout=300)
+
+    def _ready_status(self):
         try:
-            ollama.chat(self.s.VISION_MODEL, [{"role": "user", "content": "hi"}], num_predict=1)
-            langid.detect("hola que tal amigos")      # lingua loads lazily: 1.65 s on first use
-            self.translator_pair("Korean", "English").translate_batch(["안녕"])
-            try:
-                import gpu_profile
-                prof = gpu_profile.current()
-                mode = "gaming mode" if bool(self.s.GAMING_MODE) else "normal mode"
-                self.overlay.set_status(f'ready · {prof["gpu"]["name"]} {prof["gpu"]["vram_gb"]:g} GB · {mode}', ok=True)
-            except Exception:
-                self.overlay.set_status("ready", ok=True)
-        except Exception as e:
-            self.overlay.set_status(f"model load failed: {e}", ok=False)
+            import gpu_profile
+            g = gpu_profile.current()["gpu"]
+            mode = "gaming mode" if bool(self.s.GAMING_MODE) else "normal mode"
+            self.overlay.set_status(f'ready · {g["name"]} {g["vram_gb"]:g} GB · {mode}', ok=True)
+        except Exception:
+            self.overlay.set_status("ready", ok=True)
+
+    def _warn_if_not_on_gpu(self):
+        """A model that doesn't fit in video memory runs partly on the CPU and
+        is many times slower, with nothing else to show for it."""
+        self._gpu_note = ""
+        try:
+            part = ollama.gpu_share([self.s.VISION_MODEL, self.mt_model])
+        except Exception:
+            return
+        if part is not None and part < 0.97:
+            review_log.record("model_on_cpu", fraction_on_gpu=round(part, 2))
+            self._gpu_note = (f"Only {part * 100:.0f}% of the AI fits in video memory, so it will be slow. "
+                              + ("Close other apps that use the graphics card."
+                                 if bool(self.s.GAMING_MODE) else
+                                 "Close games or other apps, or pick Gaming mode in Settings."))
+
+    def _progress_after_read(self, shown, english, total):
+        """First results are in: the banner has done its job, or says why there
+        is nothing to see."""
+        if shown:
+            state = "slow" if self._gpu_note else "ok"
+        else:
+            state = "nothing"
+        if state == self._banner_state or (self._banner_state == "ok" and state != "slow"):
+            return
+        self._banner_state = state
+        if state == "ok":
+            self._say("")
+        elif state == "slow":
+            self._say("bad", "Working, but slow", self._gpu_note)
+        else:
+            self._say("info", "Working. No new messages yet",
+                      "Chat appears here as soon as it comes in.")
 
     def start(self):
+        watch = getattr(self.overlay, "watch_memory", None)
+        if watch is not None:
+            s = self.s
+            watch(self.url, [(s.VISION_MODEL, model_label(s.VISION_MODEL), "reads the chat and runs the agent"),
+                             (s.AGENT_TRANSLATOR, model_label(s.AGENT_TRANSLATOR), "translator, normal mode"),
+                             (s.GAMING_TRANSLATOR, model_label(s.GAMING_TRANSLATOR), "translator, gaming mode")])
         threading.Thread(target=lambda: (self.warm_up(), self._capture_worker()), daemon=True).start()
         threading.Thread(target=self._agent_worker, daemon=True).start()
         self._stats()
@@ -274,27 +357,6 @@ class AgenticPipeline:
                 self._trace(entry["id"], "error", f"agent error: {e}")
             self._stats()
 
-    def _is_repeat(self, user, msg):
-        """Already shown recently? Same text (from the same viewer, or when the
-        name wasn't read), or a piece of a message already shown: a re-read
-        of half a message must not appear as a new line."""
-        m = _norm(msg)
-        if ((user or ""), m) in self._pending or ("", m) in self._pending:
-            return True                     # read again before its translation finished
-        for e in self.session.lines[-40:]:
-            src = _norm(e["source"])
-            same_user = (user or "") == (e.get("user") or "") or not user or not e.get("user")
-            if same_user and _extends(m, src):
-                continue                    # longer: the rest scrolled in (see _completes)
-            if same_user and difflib.SequenceMatcher(None, m, src).ratio() > 0.85:
-                return True
-            # Half of a message re-read later is a repeat, but only across
-            # frames: two messages in one frame can share words ("Despues
-            # dicen que los" then "Despues dicen que los hombres ...").
-            if len(m) >= 12 and m in src and (e.get("order") or (0,))[0] < self._frame_no:
-                return True
-        return False
-
     @staticmethod
     def _is_fragment(msg, earlier):
         """A long message whose wrapped line starts with 'Word:' ('Twitch
@@ -306,11 +368,12 @@ class AgenticPipeline:
             return False
         for e in earlier:
             src = _norm(e.get("text"))
-            if len(src) < 12:
-                continue
+            if len(src) < 12 or (m[:8] == src[:8]
+                                 and difflib.SequenceMatcher(None, m, src).ratio() > 0.85):
+                continue                    # the same message said again, not a piece of it
             k = difflib.SequenceMatcher(None, m, src, autojunk=False).find_longest_match(
                 0, len(m), 0, len(src)).size
-            if k >= min(20, int(0.6 * len(m))):
+            if k >= 20:
                 return True
         return False
 
@@ -362,24 +425,31 @@ class AgenticPipeline:
         bands = lines.find_bands(img)
         if not bands:
             self.overlay.set_status("no text found in the chat box: select the region again", ok=False)
+            if self._banner_state != "empty":
+                self._banner_state = "empty"
+                self._say("bad", "No text found in the chat box",
+                          "Click ⚙, then 'Select chat region…', and drag the box around the chat messages again.")
             return []
         if bands[-1][1] >= img.height - 1:
             bands = bands[:-1]              # still scrolling in: read it next frame
         keys = [lines.line_key(lines.crop_line(img, band)) for band in bands]
-        # Bottom-up. Anything already read at the very bottom is passed over
-        # first: a capture box can include something that never changes (a
-        # "Followers-Only Chat" bar, the edge of the input box). Stopping at
-        # it made every later frame look like "nothing new". Then the new
-        # lines are the unread ones above it, up to the first line already
-        # read: chat only grows at the bottom, so everything above was read.
-        end = self.floor.cut(bands, keys)     # the site's own input field isn't chat
-        while end > 0 and keys[end - 1] in self.seen:
-            end -= 1
-        if end == 0:
+        chat_end = self.floor.cut(bands, keys)     # the site's own input field isn't chat
+        chat_keys = keys[:chat_end]
+        spot = lines.follow(self._prev_keys, chat_keys)
+        followed = spot is not None
+        if followed:
+            first_new, end = spot              # new = below the last line of the previous capture
+        else:
+            # Lost the place (first capture, a jump of a whole screen, chat
+            # scrolled back): read what is on screen and line the messages up
+            # with the ones read before (lines.already_read). Every line known:
+            # someone scrolled back; keep the old place for when they return.
+            first_new, end = 0, chat_end
+            if self._prev_keys and all(k in self.seen for k in chat_keys):
+                return []
+        if first_new >= end:
+            self._prev_keys = chat_keys
             return []
-        first_new = end
-        while first_new > 0 and keys[first_new - 1] not in self.seen:
-            first_new -= 1
         first_new = max(first_new, end - self.MAX_LINES)
         for k in keys[:first_new]:
             self.seen.add(k)
@@ -394,19 +464,27 @@ class AgenticPipeline:
         lo = max(0, first_new - 8)
         j = first_new - 1
         while j >= lo:
-            c, _w, followed = lines.name_color(img, bands[j], with_start=True)
-            if c and followed:
+            c, _w, starts = lines.name_color(img, bands[j], with_start=True)
+            if c and starts:
                 start = min(start, j)
                 break
             j -= 1
+        # How many messages the context holds: tells "said twice in a row"
+        # from "read twice".
+        n_ctx = sum(1 for b in bands[start:first_new]
+                    if all(lines.name_color(img, b, with_start=True)[::2]))
         if bool(self.s.AGENT_YIELDS):
             ollama.FAST_PATH_IDLE.clear()      # new lines first: the agent waits
         try:
-            return self._process_new(img, bands[start:end], keys[first_new:end], start == 0)
+            out = self._process_new(img, bands[start:end], keys[first_new:end],
+                                    n_ctx if followed and start < first_new else None, followed)
+            if self._at_newest:
+                self._prev_keys = chat_keys    # only after a read that worked
+            return out
         finally:
             ollama.FAST_PATH_IDLE.set()
 
-    def _process_new(self, img, bands, keys, from_top):
+    def _process_new(self, img, bands, keys, n_ctx, followed):
         """Read the new lines in one streamed call. Each message is handled
         the moment the model has written it: translated in parallel and shown
         as soon as it is done (the overlay keeps chat order)."""
@@ -420,8 +498,35 @@ class AgenticPipeline:
         rel = [(a - top, b - top) for a, b in bands]
         self._frame_no += 1
         frame = self._frame_no
+        # Messages read before this one, in order. The read starts with a
+        # message or two of context: those continue this list and are skipped.
+        # The first one that doesn't is new, and so is everything below it.
+        log = list(self._log)
+        ctx = {"on": n_ctx is not None, "at": None}
+        self._at_newest = True
+
+        def alike(old, new):
+            (u, o), (v, m) = old, new
+            return (not u or not v or u == v) and (
+                difflib.SequenceMatcher(None, m, o).ratio() > 0.85 or (len(m) >= 12 and m in o))
+
+        def is_context(user, msg):
+            def same(i):
+                return alike(log[i], (user or "", _norm(msg)))
+            if not ctx["on"]:
+                return False
+            if ctx["at"] is None:
+                near = list(range(len(log) - 1, max(-1, len(log) - 4), -1))
+                near.sort(key=lambda i: i != len(log) - n_ctx)      # the expected place first
+            else:
+                near = [ctx["at"] + 1] if ctx["at"] + 1 < len(log) else []
+            ctx["at"] = next((i for i in near if same(i)), None)
+            ctx["on"] = ctx["at"] is not None
+            return ctx["on"]
 
         def work(it):
+            if it["plain"]:
+                return it["msg"], None, "as is"
             short = slang_lexicon.whole_line(it["msg"], learned)
             if short is not None:
                 return short, None, "dictionary"
@@ -465,41 +570,60 @@ class AgenticPipeline:
             if self._is_name_only(name, msg):
                 return
             user = self.viewers.resolve(name) if name else None
-            earlier = self._completes(user, msg)
+            earlier = self._completes(user, msg) if ctx["on"] or not followed else None
             if earlier is not None:
+                ctx["at"] = len(log) - 1
+                if self._log:
+                    self._log[-1] = [user or "", _norm(msg)]
                 self.pool.submit(self._complete_line, earlier, msg)
                 return
-            if self._is_repeat(user, msg):
-                return              # a context line, or a message already shown
+            if followed and is_context(user, msg):
+                return              # read before, at this very place in the chat
             # Checked after completion: a fuller re-read of a message is a
             # completion, not a fragment.
+            # Only for a name never seen before: people who chat may well
+            # repeat part of what was said.
             recent = got[:-1] + [{"text": e["source"]} for e in self.session.lines[-6:]]
-            if self._is_fragment(msg, recent):
+            if user not in self.viewers.people and self._is_fragment(msg, recent):
                 return
+            self._log.append([user or "", _norm(msg)])
             lang, sure = langid.detect(msg, self.viewers.main_language(user))
             self.viewers.note(user, lang, msg)
-            if lang == "English" and bool(self.s.SKIP_ENGLISH):
+            # Only a guess, but the slang list knows it ("jajaja"): not English.
+            slang = None if sure else slang_lexicon.whole_line(msg, learned)
+            known = bool(slang) and _norm(slang) != _norm(msg)
+            # No translation needed: shown as it is, so the overlay is the whole
+            # chat. (Site notices too, unless clearly foreign.)
+            plain = lang == "English" and bool(self.s.SKIP_ENGLISH) and not known
+            if plain:
                 english[0] += 1
-                return
-            if m["kind"] == "system" and not sure:
-                return              # site notices ("Welcome to x's chat room!") unless clearly foreign
+            plain = plain or (m["kind"] == "system" and not sure)
             # A user seen before gets their colour now; a new user's colour is
             # filled in when the read is finished (the whole read aligns better
             # than a half-streamed one).
             votes = self._name_colours.get(user)
             it = dict(user=user, msg=msg, lang=lang, sure=sure, conf=1.0, crop=crop,
-                      order=(frame, mi, 0), at_edge=False,
+                      order=(frame, mi, 0), at_edge=False, plain=plain,
                       color=max(votes, key=votes.get) if votes else None)
             it["ref"] = m
-            # Still being translated: counts as shown for the repeat check, so
-            # the next frame (which starts right away) doesn't show it twice.
-            it["pending_key"] = ((user or ""), _norm(msg))
+            it["pending_key"] = it["order"]
             self._pending.add(it["pending_key"])
             fut = self.pool.submit(work, it)
             fut.add_done_callback(lambda f, it=it: done(it, f))
             futs.append(fut)
 
-        found, _sec = self.reader.read_region(crop, len(rel), on_message)
+        if followed or not log:
+            found, _sec = self.reader.read_region(crop, len(rel), on_message)
+        else:
+            # Lost the place: which messages are new is only known once all
+            # of them are read.
+            held = []
+            found, _sec = self.reader.read_region(crop, len(rel), lambda mi, m: held.append((mi, m)))
+            rows = [(self.viewers.resolve(m["name"]) if m["name"] else "", _norm(m["text"])) for _i, m in held]
+            old, newest = lines.already_read(log, rows, alike)
+            self._at_newest = newest or old < len(held)
+            for mi, m in held[old:]:
+                on_message(mi, m)
         for k in keys:
             self.seen.add(k)
         # Nothing below waits for the translations: the next frame is read
@@ -521,6 +645,7 @@ class AgenticPipeline:
                 if e is not None and nm.get("hex") and e.get("color") != nm["hex"]:
                     e["color"] = nm["hex"]
                     self.overlay.set_row_color(e["id"], nm["hex"])
+        self._progress_after_read(len(futs), english[0], len(found))
         if _sec > 5 or ollama.LAST_LOAD_S > 1:
             # On record for "why was it slow?": a reload means the model had
             # been pushed out of video memory by something else.
@@ -535,17 +660,21 @@ class AgenticPipeline:
 
     def _complete_line(self, e, msg):
         """Re-translate the full message and replace the cut-short line."""
-        lang = e.get("lang") or langid.detect(msg)[0]
-        eng, _conf = self.translate(e.get("user"), msg, lang)
+        lang = e.get("lang")
+        if not lang or e.get("how") == "as is":
+            lang = langid.detect(msg, self.viewers.main_language(e.get("user")))[0]
+        plain = lang == "English" and bool(self.s.SKIP_ENGLISH)
+        eng = msg if plain else self.translate(e.get("user"), msg, lang)[0]
         if not eng:
             return
-        e["source"], e["english"] = msg, eng
-        self.overlay.update_row(e["id"], eng, "", original=msg)
+        e["source"], e["english"], e["lang"] = msg, eng, lang
+        e["how"] = "as is" if plain else "translator"
+        self.overlay.update_row(e["id"], eng, "", original="" if plain else msg)
 
     def _show(self, it, eng, mconf, how):
         if not eng or (how == "translator" and foreign.is_same_text(it["msg"], eng)
                        and it["lang"] in ("unknown",)):
-            return None
+            eng, how = it["msg"], "as is"       # nothing to translate: never drop a message
         e = self.session.add(user=it["user"], source=it["msg"], lang=it["lang"],
                              lang_sure=it["sure"], english=eng, reader_conf=it["conf"],
                              mt_conf=mconf, how=how, order=it["order"],
@@ -554,7 +683,7 @@ class AgenticPipeline:
         while len(self.crops) > 200:
             self.crops.popitem(last=False)
         e["color"] = it.get("color")
-        self.overlay.enqueue({"id": e["id"], "original": it["msg"], "user": it["user"],
+        self.overlay.enqueue({"id": e["id"], "original": "" if how == "as is" else it["msg"], "user": it["user"],
                               "text": eng, "order": it["order"], "color": it.get("color")})
         if how == "translator":
             disagree = False
@@ -599,6 +728,10 @@ class AgenticPipeline:
             self._beat = time.time()
             region = self.s.CAPTURE_REGION
             if not region:
+                if self._banner_state != "region":
+                    self._banner_state = "region"
+                    self._say("info", "Ready. Now select the chat region",
+                              "Click ⚙, then 'Select chat region…', and drag a box around the chat messages.")
                 time.sleep(0.5)
                 continue
             if tuple(region) != last_region:
@@ -606,7 +739,10 @@ class AgenticPipeline:
                 last_region = tuple(region)
                 self.seen = lines.SeenLines()
                 self.floor = lines.ChatFloor()
+                self._prev_keys = []
                 self.overlay.set_status("reading the chat box…")
+                self._banner_state = "reading"
+                self._say("busy", "Step 3 of 3: reading the chat", "The first read takes a few seconds.")
             try:
                 img = ocr.capture(tuple(region))
                 self.process_frame(img)
@@ -614,4 +750,7 @@ class AgenticPipeline:
                 import traceback
                 review_log.record("agentic_error", error=str(e), traceback=traceback.format_exc()[-2000:])
                 self.overlay.set_status(f"error: {e}", ok=False)
+                if self._banner_state != "error":
+                    self._banner_state = "error"
+                    self._say("bad", "The chat could not be read. Trying again…", str(e))
             time.sleep(float(self.s.POLL_SECONDS))
