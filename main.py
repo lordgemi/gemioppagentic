@@ -581,6 +581,13 @@ class App:
 
 
 def main():
+    # One copy only: two would share the hotkey and the GPU, and the hidden one
+    # answers instead of the one on screen.
+    from PySide6.QtWidgets import QApplication
+    import single_instance
+    qapp0 = QApplication.instance() or QApplication(sys.argv)      # noqa: F841 (keeps Qt alive)
+    if single_instance.already_running(wait_for_exit="--restarted" in sys.argv):
+        return 0
     settings = Settings()
 
     # First run on a fresh PC: install Ollama + the model before building the
@@ -606,6 +613,7 @@ def main():
             return 0          # user closed setup — nothing to run yet
 
     app = App(settings)
+    guard = single_instance.listen(app.overlay.bring_back)      # noqa: F841
     try:
         return app.start()
     finally:

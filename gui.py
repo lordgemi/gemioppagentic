@@ -178,6 +178,9 @@ class _HotkeyFilter(QAbstractNativeEventFilter):
                 cb = self._callbacks.get(msg.wParam)
                 if cb:
                     cb()
+                    # Handled. Qt offers the same message a second time
+                    # otherwise, and one press unlocked AND locked again.
+                    return True, 0
         return False, 0
 
 
@@ -511,6 +514,48 @@ class Overlay(QWidget):
         self._topmost_timer = QTimer(self)
         self._topmost_timer.timeout.connect(self._apply_topmost)
         self._topmost_timer.start(2000)
+        self._build_tray()
+
+    # ----- tray icon ---------------------------------------------------------
+    def _build_tray(self):
+        """An icon by the clock: the way back in when the overlay is locked or
+        out of sight, and a clear way to quit."""
+        from PySide6.QtWidgets import QSystemTrayIcon, QMenu
+        self._tray = None
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+        menu = self._tray_menu = QMenu()
+        self._tray_lock = menu.addAction("Lock", self._tray_toggle)
+        menu.addAction("Show overlay", self.bring_back)
+        menu.addAction("Settings…", self._tray_settings)
+        menu.addSeparator()
+        menu.addAction("Quit NAG-Translate", self.close)
+        tray = self._tray = QSystemTrayIcon(self.app.windowIcon(), self)
+        tray.setToolTip("NAG-Translate")
+        tray.setContextMenu(menu)
+        tray.activated.connect(lambda why: self.bring_back()
+                               if why == QSystemTrayIcon.Trigger else None)
+        self._sync_tray()
+        tray.show()
+
+    def _sync_tray(self):
+        if getattr(self, "_tray", None) is not None:
+            self._tray_lock.setText("Unlock" if self.locked else "Lock (click-through)")
+
+    def _tray_toggle(self):
+        self.toggle_lock()
+
+    def _tray_settings(self):
+        self.bring_back()
+        self.open_settings()
+
+    def bring_back(self):
+        """Unlocked, on screen and in front, wherever it was."""
+        spot = self.frameGeometry().center()
+        if QApplication.screenAt(spot) is None:        # saved on a monitor that is gone
+            self.move(QApplication.primaryScreen().availableGeometry().topLeft() + QPoint(60, 60))
+        self.showNormal()
+        self.set_locked(False)
 
     # ----- layout ------------------------------------------------------------
     def _build_ui(self):
@@ -732,11 +777,14 @@ class Overlay(QWidget):
             self._lock_lbl.setText(f"\U0001F512 {self.cfg.HOTKEY} to unlock ")
         else:
             self._lock_lbl.setText(f"\U0001F513 unlocked — {self.cfg.HOTKEY} to lock ")
+        self._sync_tray()
         lv = getattr(self, "_lock_chk", None)
         if lv is not None:
             self._syncing_lock = True
             try:
                 lv.setChecked(locked)
+            except RuntimeError:
+                self._lock_chk = None          # the Settings window was closed
             finally:
                 self._syncing_lock = False
 
@@ -1359,6 +1407,11 @@ class Overlay(QWidget):
             except Exception:
                 pass
         super().closeEvent(event)
+        # The trace or Settings window being open used to keep the app alive
+        # with no overlay: still using the GPU and holding the hotkey.
+        if getattr(self, "_tray", None) is not None:
+            self._tray.hide()
+        self.app.quit()
 
     def run(self):
         return self.app.exec()

@@ -160,4 +160,4 @@ def relaunch(app_dir):
     if exe.lower().endswith("python.exe"):
         w = exe[:-len("python.exe")] + "pythonw.exe"   # no console window
         exe = w if os.path.exists(w) else exe
-    subprocess.Popen([exe, os.path.join(app_dir, "main.py")], **kwargs)
+    subprocess.Popen([exe, os.path.join(app_dir, "main.py"), "--restarted"], **kwargs)
