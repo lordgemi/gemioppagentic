@@ -47,6 +47,20 @@ REGION_PROMPT = (
     "- If the first line has no username (its start is above the image): ? | - | <text>.\n"
     "- System notices without a username: SYSTEM | - | <text>.\n"
     "Output only these rows.")
+# For a box over a game or video. It may well have no text in it at all, and
+# asked for "every chat message" the model then invents some (with the "@x" and
+# "?" of the instructions above): these say so, and leave both out.
+PICTURE_PROMPT = (
+    "This is a small part of a game or video screen. Chat may be written over the "
+    "picture, or there may be no text at all.\n"
+    "Transcribe each chat line exactly, without translating, top to bottom, ONE ROW PER "
+    "LINE, as:\n"
+    "username | colour | message\n"
+    "- username: exactly as written, without the colon after it.\n"
+    "- colour: the username's text colour in one word.\n"
+    "- A line without a username (a notice): SYSTEM | - | <text>.\n"
+    "- If there is no readable text in the image, output only: NONE\n"
+    "Write only text you can see. Output only these rows.")
 COLOURS = ("red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "white", "grey")
 
 
@@ -77,8 +91,8 @@ def parse_region(text, apart=False):
     out = []
     for raw in text.splitlines():
         row = raw.strip(" `*-\u2022")
-        if not row:
-            continue
+        if not row or (apart and row.strip(" .|?-") == "NONE"):
+            continue                              # NONE: the model's "nothing written here"
         parts = [p.strip() for p in row.split("|")]
         if len(parts) >= 3:
             name, colour, body = parts[0], parts[1].lower(), "|".join(parts[2:]).strip()
@@ -168,7 +182,7 @@ class VisionReader:
                     on_message(len(final) - 1, final[-1])
 
         text, seconds = ollama.chat_lines(
-            self.model, [{"role": "user", "content": REGION_PROMPT,
+            self.model, [{"role": "user", "content": PICTURE_PROMPT if apart else REGION_PROMPT,
                           "images": [ollama.png_b64(img)]}],
             on_line, num_predict=60 + 45 * n_lines, url=self.url)
         found = parse_region(text, apart)

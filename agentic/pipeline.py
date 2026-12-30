@@ -109,6 +109,12 @@ def model_label(model):
     return f"{family} {size.group(1)}B" if size else family
 
 
+_JAMO_SLIPS = {"2o": "2ㅇ", "2○": "2ㅇ", "2O": "2ㅇ", "≡o": "ㄹㅇ", "ㄹo": "ㄹㅇ", "≡○": "ㄹㅇ", "0天": "ㅇㅈ", "o天": "ㅇㅈ", "oo": "ㅇㅇ", "○○": "ㅇㅇ"}
+# The same, as the comparison of messages sees them.
+_SLIPS_NORMED = {_norm(a).replace(" ", ""): _norm(b) for a, b in _JAMO_SLIPS.items()
+                 if len(_norm(a).replace(" ", "")) > 1}
+
+
 class AgenticPipeline:
     def __init__(self, app):
         self.app, self.s, self.overlay = app, app.settings, app.overlay
@@ -537,6 +543,7 @@ class AgenticPipeline:
 
         def alike(old, new):
             (u, o), (v, m) = old, new
+            o, m = (_SLIPS_NORMED.get(t.replace(" ", ""), t) for t in (o, m))
             if bool(u) != bool(v):          # the name was read as part of the text in one of them
                 a, b = _norm(f"{u} {o}"), _norm(f"{v} {m}")
                 if difflib.SequenceMatcher(None, a, b).ratio() > 0.85:
@@ -612,6 +619,12 @@ class AgenticPipeline:
                 flush_below()
             got.append(m)
             msg, name = m["text"].strip(), m["name"]
+            # Korean one-letter slang the reader sees as other signs. Only when it
+            # is the whole message AND this person (or the last few) write Korean.
+            slip = _JAMO_SLIPS.get(msg.replace(" ", ""))
+            if slip and (self.viewers.main_language(name) == "Korean" or sum(
+                    e.get("lang") == "Korean" for e in self.session.lines[-6:]) >= 2):
+                msg = m["text"] = slip
             first, _sp, rest = msg.partition(" ")
             if n_lines and not name and rest.strip() and first in self.viewers.people:
                 name = m["name"] = first            # "Ana hello" from someone who chats here

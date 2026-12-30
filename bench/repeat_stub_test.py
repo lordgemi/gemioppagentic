@@ -23,6 +23,8 @@ CASES = {
  "joins again below": (["SYSTEM|g|" + J, "SYSTEM|g|" + J + "\nana|w|hi", "SYSTEM|g|" + J + "\nana|w|hi\nSYSTEM|g|" + J], 3),
  "said again, first one gone": (["gemi|w|hello there\nshang|w|haha", "shang|w|haha\ngemi|w|hello there"], 3),
  "gone, back much later": (["SYSTEM|g|" + J, "ana|w|hi", "ana|w|ok then", "bob|w|nice one", "SYSTEM|g|" + J], 5),
+ "slang sign stays": (["준호|w|안녕하세요\n민수|w|오늘 뭐해요\n준호|w|2o"] + ["준호|w|2o"] * 3, 3),
+ "nothing written": (["NONE"] * 3, 0),
 }
 rng = np.random.default_rng(1); bad = 0
 for name, (reads, want) in CASES.items():
