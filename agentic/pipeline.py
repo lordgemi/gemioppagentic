@@ -300,10 +300,14 @@ class AgenticPipeline:
             return
         if part is not None and part < 0.97:
             review_log.record("model_on_cpu", fraction_on_gpu=round(part, 2))
-            self._gpu_note = (f"Only {part * 100:.0f}% of the AI fits in video memory, so it will be slow. "
-                              + ("Close other apps that use the graphics card."
-                                 if bool(self.s.GAMING_MODE) else
-                                 "Close games or other apps, or pick Gaming mode in Settings."))
+            if part < 0.05:
+                self._gpu_note = ("The AI is running on the processor, not on the graphics card. Restart the PC. "
+                                  "If it stays like this: Settings (⚙), then Copy problem report.")
+            else:
+                self._gpu_note = (f"Only {part * 100:.0f}% of the AI fits in video memory. "
+                                  + ("Close other apps that use the graphics card."
+                                     if bool(self.s.GAMING_MODE) else
+                                     "Close games or other apps, or pick Gaming mode in Settings."))
 
     def _progress_after_read(self, shown, english, total):
         """First results are in: the banner has done its job, or says why there
@@ -516,7 +520,7 @@ class AgenticPipeline:
             if not ctx["on"]:
                 return False
             if ctx["at"] is None:
-                near = list(range(len(log) - 1, max(-1, len(log) - 4), -1))
+                near = list(range(len(log) - 1, max(-1, len(log) - 7), -1))
                 near.sort(key=lambda i: i != len(log) - n_ctx)      # the expected place first
             else:
                 near = [ctx["at"] + 1] if ctx["at"] + 1 < len(log) else []
@@ -557,7 +561,19 @@ class AgenticPipeline:
             finally:
                 self._pending.discard(it["pending_key"])
 
-        def on_message(mi, m):
+        below = []
+
+        def on_message(mi, m, sure_chat=False):
+            # First read of a box: nameless lines under the last message are the
+            # site's own ("Followers-Only Chat", "Send a message"), not chat.
+            # They wait here until a message with a name shows up below them.
+            if not log and not sure_chat:
+                if not m["name"] and got:
+                    below.append((mi, m))
+                    return
+                for item in below:
+                    on_message(*item, sure_chat=True)
+                below.clear()
             got.append(m)
             msg, name = m["text"].strip(), m["name"]
             if m["kind"] == "cut":
@@ -679,6 +695,9 @@ class AgenticPipeline:
                              lang_sure=it["sure"], english=eng, reader_conf=it["conf"],
                              mt_conf=mconf, how=how, order=it["order"],
                              at_edge=it.get("at_edge", False))
+        if self._banner_state == "reading":      # messages are coming in: done loading
+            self._banner_state = "ok"
+            self._say("")
         self.crops[e["id"]] = it["crop"]
         while len(self.crops) > 200:
             self.crops.popitem(last=False)
@@ -742,7 +761,11 @@ class AgenticPipeline:
                 self._prev_keys = []
                 self.overlay.set_status("reading the chat box…")
                 self._banner_state = "reading"
-                self._say("busy", "Step 3 of 3: reading the chat", "The first read takes a few seconds.")
+                if self._gpu_note:
+                    self._banner_state = "slow"
+                    self._say("bad", "This will be slow", self._gpu_note)
+                else:
+                    self._say("busy", "Step 3 of 3: reading the chat", "The first read takes a few seconds.")
             try:
                 img = ocr.capture(tuple(region))
                 self.process_frame(img)

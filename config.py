@@ -1,7 +1,7 @@
 # App version. An update zip carries the new value; the updater reads it back
 # out to report what it installed.
 APP_NAME = "NAG-Translate"
-VERSION = "0.2.1"  # NAG-Translate (repo: gemioppagentic; forked from GemiOppa 1.15.0)
+VERSION = "0.2.2"  # NAG-Translate (repo: gemioppagentic; forked from GemiOppa 1.15.0)
 
 # ============================================================
 #  GunZ Korean Overlay — DEFAULTS
@@ -91,7 +91,8 @@ OLLAMA_MODEL = "hy-mt2-fixed:7b"
 # call ate a ~2s connection-refused timeout before falling back. Measured:
 # localhost 2.078s vs 127.0.0.1 0.062s per translation. Don't "tidy" it back.
 OLLAMA_URL = "http://127.0.0.1:11434"
-OLLAMA_KEEP_ALIVE = "30m"                  # keep it resident between polls
+OLLAMA_KEEP_ALIVE = "-1m"                  # stay loaded, also after the app closes (loading takes ~30 s);
+                                           # tray icon > "Quit and free video memory" lets go of them
 TRANSLATE_TIMEOUT = 30
 TRANSLATE_RETRIES = 1
 # Casual register instead of textbook-polite: Korean comes out as 반말
@@ -108,10 +109,12 @@ CASUAL_TONE = True
 DEDUP_ABSENCE_SECONDS = 30.0
 
 # --- Overlay window -------------------------------------------------
-HOTKEY = "ctrl+alt+f11"    # toggle LOCK (click-through) on/off
+HOTKEY = "ctrl+alt+f11"    # lock / unlock (locked: the mouse passes through). Nothing else.
+HOTKEY_TYPE = "ctrl+alt+f10"   # put the cursor in the typing box; again: back to where you were
 START_LOCKED = False
 ALWAYS_ON_TOP = True
-WINDOW_ALPHA = 0.90
+WINDOW_ALPHA = 0.90        # background of the overlay
+TEXT_ALPHA = 1.0           # its text
 FONT_FAMILY = "Segoe UI"
 FONT_SIZE = 12
 TEXT_COLOR = "#f2f2f5"

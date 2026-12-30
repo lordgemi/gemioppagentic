@@ -551,8 +551,8 @@ class App:
             self.translator = self._build_translator()
             self.reverse_translator = self._build_translator(reverse=True)
             self._report_health_async()
-        if "HOTKEY" in changed:
-            self.overlay.register_hotkeys(self.settings.HOTKEY)
+        if changed & {"HOTKEY", "HOTKEY_TYPE"}:
+            self.overlay.register_hotkeys(self.settings.HOTKEY, self.settings.HOTKEY_TYPE)
         if "GAMING_MODE" in changed and getattr(self, "pipeline", None) is not None \
                 and hasattr(self.pipeline, "set_gaming_mode"):
             self.pipeline.set_gaming_mode(bool(self.settings.GAMING_MODE))
@@ -576,7 +576,7 @@ class App:
         else:
             threading.Thread(target=self.capture_worker, daemon=True).start()
         threading.Thread(target=self._keep_warm_worker, daemon=True).start()
-        self.overlay.register_hotkeys(self.settings.HOTKEY)
+        self.overlay.register_hotkeys(self.settings.HOTKEY, self.settings.HOTKEY_TYPE)
         self._report_health_async()
         self.overlay.after(400, self._prompt_region_if_needed)
         return self.overlay.run()

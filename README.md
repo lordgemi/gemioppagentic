@@ -50,9 +50,10 @@ show up in chat. Fixed lines are marked ✎ (hover to see why).
 
 To write in chat yourself: pick the two languages next to the typing box
 (From ⇄ To), type, press **Enter**. The translation is made on your PC and
-copied to the clipboard: paste it into the stream's chat with Ctrl+V. When the
-overlay is active (or you unlock it with the hotkey) the cursor is already in
-the box. No cloud translation, no API keys, no paid tokens.
+copied to the clipboard: paste it into the stream's chat with Ctrl+V. **Ctrl+Alt+F10** puts the cursor in the typing box from
+anywhere, and again (or Esc) takes you back to where you were. **Ctrl+Alt+F11**
+only locks and unlocks the overlay; locked, the mouse passes through it. Both can
+be changed in Settings. No cloud translation, no API keys, no paid tokens.
 
 Options are in `config.py` (copy any of them into `settings.json` to override):
 

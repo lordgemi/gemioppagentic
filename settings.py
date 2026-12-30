@@ -9,7 +9,7 @@ import json
 import config
 
 # Scalar settings in the "General" area of the panel.
-GENERAL_KEYS = ["POLL_SECONDS", "ALWAYS_ON_TOP", "WINDOW_ALPHA", "HOTKEY",
+GENERAL_KEYS = ["POLL_SECONDS", "ALWAYS_ON_TOP", "WINDOW_ALPHA", "TEXT_ALPHA", "HOTKEY", "HOTKEY_TYPE",
                 "SHOW_ORIGINAL", "FONT_SIZE", "OCR_CONTRAST_BOOST"]
 # Translation settings (their own panel section).
 TRANSLATION_KEYS = ["SOURCE_LANG", "TARGET_LANG", "OLLAMA_MODEL", "CASUAL_TONE",

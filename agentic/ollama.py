@@ -29,8 +29,11 @@ class Preempted(Exception):
     """A background call was cut off because new chat lines needed the GPU."""
 
 
+KEEP = "-1m"            # models stay in video memory until told otherwise
+
+
 def chat(model, messages, tools=None, num_predict=160, logprobs=False,
-         keep_alive="30m", timeout=60, url=URL, background=False, max_wait=3.0,
+         keep_alive=KEEP, timeout=60, url=URL, background=False, max_wait=3.0,
          max_restarts=4):
     """One /api/chat call, thinking off, temperature 0. Returns (message, info)
     where info has seconds, prompt/gen token counts and min token prob.
@@ -99,7 +102,7 @@ def _stream(req, timeout):
     return out
 
 
-def chat_lines(model, messages, on_line, num_predict=400, keep_alive="30m", timeout=30, url=URL):
+def chat_lines(model, messages, on_line, num_predict=400, keep_alive=KEEP, timeout=30, url=URL):
     """Foreground streamed /api/chat: on_line(text) is called for every line
     of the reply the moment it is complete, so the caller can act on the
     first chat message while the model is still writing the rest.
@@ -159,3 +162,13 @@ def gpu_share(models, url=URL):
                 if m.get("name") in models or m.get("model") in models]
     size = sum(m.get("size", 0) for m in rows)
     return sum(m.get("size_vram", 0) for m in rows) / size if size else None
+
+
+def free(models, url=URL):
+    """Unload those of `models` that are loaded (asking for one that isn't
+    would load it first)."""
+    with urllib.request.urlopen(url + "/api/ps", timeout=3) as r:
+        loaded = {m["name"] for m in json.loads(r.read()).get("models", [])}
+    for m in models:
+        if m in loaded:
+            unload(m, url)

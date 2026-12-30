@@ -26,7 +26,7 @@ _STAMP = "installed_version.json"
 
 # Never replaced by an update (top-level names in the app folder).
 _KEEP = {".venv", "runtime", "channels", "settings.json", "review_log.jsonl",
-         "install.log", "agentic_hang.log", _STAMP, ".git", "__pycache__"}
+         "install.log", "agentic_hang.log", "problem_report.txt", "ollama_server.log", _STAMP, ".git", "__pycache__"}
 _KEEP_PATHS = ("bench/real/", "bench/results/")
 
 

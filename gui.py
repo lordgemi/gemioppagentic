@@ -30,7 +30,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication, QWidget, QDialog, QLabel, QLineEdit, QCheckBox, QComboBox,
     QSlider, QPushButton, QGroupBox, QScrollArea, QSizeGrip,
-    QVBoxLayout, QHBoxLayout, QGridLayout, QFrame, QPlainTextEdit, QProgressBar,
+    QVBoxLayout, QHBoxLayout, QGridLayout, QFrame, QPlainTextEdit, QProgressBar, QGraphicsEffect,
 )
 
 # ----- Win32 constants -------------------------------------------------
@@ -59,6 +59,8 @@ _MOD_NOREPEAT = 0x4000
 # (failure) and never actually set the topmost bit until argtypes were
 # declared. This is why "Always on top" silently did nothing.
 _user32 = ctypes.windll.user32
+_user32.VkKeyScanW.argtypes = [ctypes.c_wchar]
+_user32.VkKeyScanW.restype = ctypes.c_short
 _user32.SetWindowPos.restype = wintypes.BOOL
 _user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
                                   ctypes.c_int, ctypes.c_int, wintypes.UINT]
@@ -72,6 +74,10 @@ _user32.SetLayeredWindowAttributes.argtypes = [wintypes.HWND, wintypes.COLORREF,
 _user32.RegisterHotKey.restype = wintypes.BOOL
 _user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
 _user32.UnregisterHotKey.restype = wintypes.BOOL
+_user32.GetForegroundWindow.restype = wintypes.HWND
+_user32.GetForegroundWindow.argtypes = []
+_user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+_user32.IsWindow.argtypes = [wintypes.HWND]
 _user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
 
 _BG = "#0e0e12"
@@ -89,6 +95,11 @@ _ERR_FG = "#ff6b6b"
 _COMPOSE_BG = "#141420"
 _COMPOSE_EDGE = "#3a3a4a"
 _USER_ACCENT = "#7fd1ff"
+
+def _rgba(colour, alpha):
+    c = colour.lstrip("#")
+    return f"rgba({int(c[0:2], 16)}, {int(c[2:4], 16)}, {int(c[4:6], 16)}, {round(255 * max(0.0, min(1.0, alpha)))})"
+
 
 _STYLESHEET = f"""
 QWidget {{ background-color: {_BG}; color: {_TEXT_FG}; }}
@@ -153,11 +164,100 @@ def _parse_hotkey(text):
             mods |= _MOD_WIN
         elif part in _VK_NAME:
             vk = _VK_NAME[part]
-        elif len(part) == 1:
+        elif len(part) == 1 and part.isalnum() and part.isascii():
             vk = ord(part.upper())
+        elif len(part) == 1:
+            # ' ; [ and so on: their key depends on the keyboard layout. (Taking
+            # the character's own number made ' mean the Right Arrow key.)
+            scan = _user32.VkKeyScanW(part)
+            vk = scan & 0xFF if scan != -1 else None
+        elif re.fullmatch(r"vk\d+", part):
+            vk = int(part[2:])
     if vk is None:
         raise ValueError(f"unrecognised hotkey: {text!r}")
     return mods, vk
+
+
+class TextOutline(QGraphicsEffect):
+    """A solid 1 px black edge around text: readable over any picture."""
+
+    def boundingRectFor(self, rect):
+        return rect.adjusted(-2, -2, 2, 2)
+
+    def draw(self, painter):
+        from PySide6.QtCore import QPoint
+        got = self.sourcePixmap(Qt.LogicalCoordinates)
+        pix, at = got if isinstance(got, tuple) else (got, QPoint(-2, -2))   # padded by boundingRectFor
+        if pix.isNull():
+            return
+        from PySide6.QtGui import QPixmap
+        dark = QPixmap(pix)
+        p = QPainter(dark)
+        p.setCompositionMode(QPainter.CompositionMode_SourceIn)
+        p.fillRect(dark.rect(), QColor(0, 0, 0))
+        p.end()
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+            painter.drawPixmap(at + QPoint(dx, dy), dark)
+        painter.drawPixmap(at, pix)
+
+
+class HotkeyEdit(QLineEdit):
+    """Click it and press the keys you want; no names to type."""
+
+    def __init__(self, value, on_set, on_listen):
+        super().__init__(str(value))
+        self._on_set, self._on_listen = on_set, on_listen
+        self.setReadOnly(True)
+        self.setToolTip("Click here, then press the key or combination you want.")
+        self._before = self.text()
+
+    def focusInEvent(self, event):
+        super().focusInEvent(event)
+        self._before = self.text()
+        self.setText("press the keys…")
+        self._on_listen(True)                # the current hotkeys must not fire now
+
+    def focusOutEvent(self, event):
+        super().focusOutEvent(event)
+        if self.text() == "press the keys…":
+            self.setText(self._before)
+        self._on_listen(False)
+
+    def keyPressEvent(self, event):
+        vk, mods = event.nativeVirtualKey(), event.modifiers()
+        if event.key() == Qt.Key_Escape and not mods:
+            self.clearFocus()
+            return
+        if vk in (0, 0x10, 0x11, 0x12, 0x5B, 0x5C) or 0xA0 <= vk <= 0xA5:
+            return                            # Ctrl, Alt, Shift, Win on their own: wait
+        names = [n for n, m in (("ctrl", Qt.ControlModifier), ("alt", Qt.AltModifier),
+                                ("shift", Qt.ShiftModifier), ("win", Qt.MetaModifier)) if mods & m]
+        self.setText("+".join(names + [_vk_name(vk)]))
+        self._on_set()
+        self.clearFocus()
+
+    def event(self, event):
+        from PySide6.QtCore import QEvent
+        if event.type() == QEvent.ShortcutOverride:
+            event.accept()
+            return True
+        if event.type() == QEvent.KeyPress:      # Tab too
+            self.keyPressEvent(event)
+            return True
+        return super().event(event)
+
+
+def _vk_name(vk):
+    """The name _parse_hotkey understands for a key code."""
+    for name, code in _VK_NAME.items():
+        if code == vk:
+            return name
+    ch = _user32.MapVirtualKeyW(vk, 2) & 0xFFFF
+    if ch > 32 and chr(ch) != "+" and not 0x60 <= vk <= 0x6F:      # not the number pad
+        name = chr(ch).lower()
+        if _parse_hotkey(name)[1] == vk:
+            return name
+    return f"vk{vk}"
 
 
 class _HotkeyFilter(QAbstractNativeEventFilter):
@@ -649,6 +749,8 @@ class Overlay(QWidget):
 
         self.setWindowTitle("NAG-Translate")
         self.setWindowFlag(Qt.FramelessWindowHint, True)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)   # the background has its own opacity
+        self._back = 1.0
         self.setMinimumSize(240, 160)
         self.setStyleSheet(_STYLESHEET)
         self._restore_geometry(cfg.WINDOW_GEOMETRY)
@@ -657,8 +759,7 @@ class Overlay(QWidget):
 
         self._hwnd = int(self.winId())
         self.show()
-        self._enable_layered()
-        self._apply_layered_attrs()
+        self._apply_opacity()
         self._apply_topmost()
         self.set_locked(bool(cfg.START_LOCKED))
 
@@ -713,7 +814,7 @@ class Overlay(QWidget):
 
     def set_progress(self, kind, title="", detail=""):
         """Thread-safe. kind: 'busy' (moving bar + clock), 'info', 'bad', or
-        '' to hide. The clock keeps running from one busy step to the next."""
+        '' to hide. The clock shows the time of the current step."""
         self._progressSignal.emit(kind or "", title, detail)
 
     def _render_progress(self, kind, title, detail):
@@ -722,12 +823,12 @@ class Overlay(QWidget):
             self._banner_timer.stop()
             self._banner.hide()
             return
-        if kind == "busy" and self._banner_kind != "busy":
+        if kind == "busy" and (self._banner_kind != "busy" or title != self._banner_title.text()):
             self._banner_t0 = time.monotonic()
         self._banner_kind, self._banner_text = kind, detail
         col = {"busy": _USER_ACCENT, "info": _OK_FG, "bad": _ERR_FG}.get(kind, _USER_ACCENT)
         self._banner.setStyleSheet(
-            f"QFrame#banner {{ background-color: {_FIELD_BG}; border-left: 3px solid {col}; }}")
+            f"QFrame#banner {{ background-color: {_rgba(_FIELD_BG, max(self._back, 0.75))}; border-left: 3px solid {col}; }}")
         self._banner_title.setStyleSheet(
             f"color: {col}; font-size: 10pt; font-weight: bold; background: transparent;")
         self._banner_title.setText(title)
@@ -747,9 +848,12 @@ class Overlay(QWidget):
         sec = int(time.monotonic() - self._banner_t0)
         self._banner_time.setText(f"{sec // 60}:{sec % 60:02d}")
         if sec >= 90:
-            self._banner_detail.setText(
-                "Taking longer than usual. A game or another app may be using the video "
-                "memory: close it, or pick Gaming mode in Settings (needs less).")
+            text = "Taking longer than usual."
+            if self._memory:                  # what is really going on, no guessing
+                card, models = self._memory
+                text += (f" On the graphics card now: AI {sum(models.values()) / 1024 ** 3:.1f} GB, "
+                         f"everything together {card / 1024 ** 3:.1f} GB.")
+            self._banner_detail.setText(text + " Settings (⚙) has a problem report to copy.")
             self._banner_detail.setVisible(True)
 
     # ----- live video memory -------------------------------------------------
@@ -796,7 +900,8 @@ class Overlay(QWidget):
         menu.addAction("Agent trace and video memory", self.open_agent_window)
         menu.addAction("Settings…", self._tray_settings)
         menu.addSeparator()
-        menu.addAction("Quit NAG-Translate", self.close)
+        menu.addAction("Quit (AI stays loaded, next start is quick)", self.close)
+        menu.addAction("Quit and free video memory", self._quit_and_free)
         tray = self._tray = QSystemTrayIcon(self.app.windowIcon(), self)
         tray.setToolTip("NAG-Translate")
         tray.setContextMenu(menu)
@@ -812,6 +917,18 @@ class Overlay(QWidget):
     def _tray_toggle(self):
         self.toggle_lock()
 
+    def _quit_and_free(self):
+        """Closing keeps the models loaded for a quick next start; this gives
+        their video memory back, for a game that needs it."""
+        self.hide()
+        try:
+            self.app.processEvents()
+            from agentic import ollama
+            ollama.free([n[0] for n in self._memory_names], str(self.cfg.OLLAMA_URL))
+        except Exception:
+            pass
+        self.close()
+
     def _tray_settings(self):
         self.bring_back()
         self.open_settings()
@@ -823,6 +940,8 @@ class Overlay(QWidget):
             self.move(QApplication.primaryScreen().availableGeometry().topLeft() + QPoint(60, 60))
         self.showNormal()
         self.set_locked(False)
+        self.raise_()
+        self.activateWindow()
 
     # ----- layout ------------------------------------------------------------
     def _build_ui(self):
@@ -833,6 +952,7 @@ class Overlay(QWidget):
         header = QFrame(self)
         header.setStyleSheet(f"background-color: {_HEADER_BG};")
         header.setFixedHeight(26)
+        self._header = header
         hl = QHBoxLayout(header)
         hl.setContentsMargins(8, 0, 4, 0)
         if os.path.exists(ICON_PATH):
@@ -843,20 +963,30 @@ class Overlay(QWidget):
         title = QLabel("NAG-Translate")
         title.setStyleSheet(f"color: {_MUTED_FG}; font-weight: bold;")
         hl.addWidget(title)
+        self._title_lbl = title
         hl.addStretch(1)
         self._lock_lbl = QLabel("")
         self._lock_lbl.setStyleSheet(f"color: {_LOCK_FG};")
         hl.addWidget(self._lock_lbl)
+        agent = QLabel(" Agent ")
+        agent.setCursor(Qt.PointingHandCursor)
+        agent.setToolTip("Agent trace and video memory")
+        agent.setStyleSheet(f"color: {_USER_ACCENT}; font-weight: bold; background: transparent;")
+        agent.mousePressEvent = lambda e: self.open_agent_window()
+        hl.addWidget(agent)
+        self._agent_lbl = agent
         gear = QLabel(" ⚙ ")
         gear.setCursor(Qt.PointingHandCursor)
         gear.setStyleSheet(f"color: {_MUTED_FG}; font-size: 13pt;")
         gear.mousePressEvent = lambda e: self.open_settings()
         hl.addWidget(gear)
+        self._gear_lbl = gear
         close_btn = QLabel(" ✕ ")
         close_btn.setCursor(Qt.PointingHandCursor)
         close_btn.setStyleSheet(f"color: {_MUTED_FG}; font-weight: bold;")
         close_btn.mousePressEvent = lambda e: self.close()
         hl.addWidget(close_btn)
+        self._close_lbl = close_btn
         header.mousePressEvent = self._drag_start
         header.mouseMoveEvent = self._drag_move
         title.mousePressEvent = self._drag_start
@@ -874,6 +1004,8 @@ class Overlay(QWidget):
         self._list_layout.setSpacing(0)
         self._list_layout.addStretch(1)
         scroll.setWidget(body)
+        body.setObjectName("chat")
+        body.setAttribute(Qt.WA_StyledBackground, True)
         root.addWidget(scroll, 1)
         self._scroll = scroll
         vbar = scroll.verticalScrollBar()
@@ -894,11 +1026,6 @@ class Overlay(QWidget):
         # rather than another chat row — that ambiguity was the complaint.
         compose = QFrame(self)
         compose.setObjectName("composePanel")
-        compose.setStyleSheet(
-            "QFrame#composePanel {"
-            f"  background-color: {_COMPOSE_BG};"
-            f"  border-top: 2px solid {_COMPOSE_EDGE};"
-            "}")
         cv = QVBoxLayout(compose)
         cv.setContentsMargins(8, 6, 8, 6)
         cv.setSpacing(5)
@@ -985,9 +1112,10 @@ class Overlay(QWidget):
         rl.addWidget(self._copy_btn, 0, Qt.AlignTop)
         cv.addWidget(result_row)
         root.addWidget(compose)
+        self._compose = compose
 
         status_bar = QFrame(self)
-        status_bar.setStyleSheet(f"background-color: {_HEADER_BG};")
+        status_bar.setObjectName("statusBar")
         sl = QHBoxLayout(status_bar)
         sl.setContentsMargins(6, 1, 0, 0)
         self._status = QLabel("starting…")
@@ -1004,27 +1132,58 @@ class Overlay(QWidget):
     def _set_win_ex_style(self, ex):
         _user32.SetWindowLongW(self._hwnd, _GWL_EXSTYLE, ex)
 
-    def _enable_layered(self):
-        self._set_win_ex_style(self._win_ex_style() | _WS_EX_LAYERED)
-        _user32.SetWindowPos(
-            self._hwnd, 0, 0, 0, 0, 0,
-            _SWP_NOMOVE | _SWP_NOSIZE | _SWP_NOZORDER | _SWP_NOACTIVATE | _SWP_FRAMECHANGED)
-
     def _apply_topmost(self):
         # Re-asserting z-order while a dropdown list is open pushes the overlay
         # over the list and Qt closes it ("dropdown closes on its own").
         if QApplication.activePopupWidget() is not None:
             return
+        self._note_other_window()
         flag = _HWND_TOPMOST if bool(self.cfg.ALWAYS_ON_TOP) else _HWND_NOTOPMOST
         _user32.SetWindowPos(
             self._hwnd, flag, 0, 0, 0, 0, _SWP_NOMOVE | _SWP_NOSIZE | _SWP_NOACTIVATE)
 
-    def _apply_layered_attrs(self):
-        try:
-            alpha = max(0, min(255, int(round(float(self.cfg.WINDOW_ALPHA) * 255))))
-        except (ValueError, TypeError):
-            alpha = 230
-        _user32.SetLayeredWindowAttributes(self._hwnd, 0, alpha, _LWA_ALPHA)
+    def _apply_opacity(self):
+        """Two separate opacities. The text's is the window's own; the
+        background's is painted into the background colours only."""
+        def num(key, low):
+            try:
+                return max(low, min(1.0, float(getattr(self.cfg, key))))
+            except (ValueError, TypeError):
+                return 0.9
+        text, back = num("TEXT_ALPHA", 0.2), num("WINDOW_ALPHA", 0.0)
+        self.setWindowOpacity(text)
+        # Never quite 0: Windows lets the mouse fall through fully clear pixels,
+        # and the unlocked overlay could no longer be dragged.
+        a = self._back = max(0.01, min(1.0, back / text))
+        self.setStyleSheet(
+            _STYLESHEET
+            + "QWidget { background-color: transparent; }"
+            + f"QLineEdit, QComboBox, QPushButton {{ background-color: {_rgba(_FIELD_BG, max(a, 0.45))}; }}"
+            + f"QAbstractItemView {{ background-color: {_FIELD_BG}; }}"
+            + f"QToolTip {{ background-color: {_FIELD_BG}; color: {_TEXT_FG}; }}"
+            + f"QWidget#chat {{ background-color: {_rgba(_BG, a)}; }}"
+            + f"QFrame#statusBar {{ background-color: {_rgba(_HEADER_BG, a)}; }}"
+            + f"QFrame#composePanel {{ background-color: {_rgba(_COMPOSE_BG, a)}; border-top: 2px solid {_rgba(_COMPOSE_EDGE, a)}; }}")
+        self._show_lock_state()
+        for e in self._rows:
+            self._style_row(e["widget"], e["zebra"])
+            e["widget"].setText(self._row_html(e["original"], e["user"], e["text"], e["zebra"],
+                                               fixed=e.get("fixed", False), color=e.get("color")))
+        for w in (self._title_lbl, self._lock_lbl, self._status, self._agent_lbl, self._gear_lbl, self._close_lbl):
+            self._outline(w)
+
+    def _style_row(self, lbl, zebra):
+        zebra = zebra and self._back >= 0.6       # with an outline the band would turn dark
+        lbl.setStyleSheet(f"background-color: {_rgba('#8890ff', 0.05 * self._back) if zebra else 'transparent'};")
+        self._outline(lbl)
+
+    def _outline(self, w):
+        """A dark edge around text when there is little background behind it."""
+        need = self._back < 0.6
+        if need and w.graphicsEffect() is None:
+            w.setGraphicsEffect(TextOutline(w))
+        elif not need and w.graphicsEffect() is not None:
+            w.setGraphicsEffect(None)
 
     def _apply_click_through(self, enable):
         ex = self._win_ex_style()
@@ -1035,16 +1194,14 @@ class Overlay(QWidget):
         self._set_win_ex_style(ex)
 
     def set_locked(self, locked):
+        """Only the lock: mouse passes through or not. Locking lets go of the
+        keyboard; unlocking never takes it (that is the typing hotkey)."""
         self.locked = locked
         self._apply_click_through(locked)
-        if not locked and getattr(self, "_reverse_edit", None) is not None:
-            self.raise_()
-            self.activateWindow()
-            self._reverse_edit.setFocus()
-        if locked:
-            self._lock_lbl.setText(f"\U0001F512 {self.cfg.HOTKEY} to unlock ")
-        else:
-            self._lock_lbl.setText(f"\U0001F513 unlocked — {self.cfg.HOTKEY} to lock ")
+        self._compose.setVisible(not locked)
+        if locked and self.isActiveWindow():
+            self._leave_typing()
+        self._show_lock_state()
         self._sync_tray()
         lv = getattr(self, "_lock_chk", None)
         if lv is not None:
@@ -1060,17 +1217,71 @@ class Overlay(QWidget):
         self.set_locked(not self.locked)
 
     # ----- global hotkeys ------------------------------------------------
-    def register_hotkeys(self, toggle_key):
-        user32 = _user32
-        user32.UnregisterHotKey(self._hwnd, 1)
+    def register_hotkeys(self, lock_key, type_key):
         self._hotkey_filter.unbind_all()
-        try:
-            mods, vk = _parse_hotkey(toggle_key)
-            if not user32.RegisterHotKey(self._hwnd, 1, mods, vk):
-                raise OSError("hotkey already in use by another app")
-            self._hotkey_filter.bind(1, self.toggle_lock)
-        except Exception as e:
-            self.set_status(f"hotkey registration failed: {e}", ok=False)
+        self._hotkey_bad = []                 # keys that don't work, shown in the header
+        used = set()
+        for i, key, action in ((1, lock_key, self.toggle_lock), (2, type_key, self.toggle_typing)):
+            _user32.UnregisterHotKey(self._hwnd, i)
+            try:
+                combo = _parse_hotkey(key)
+                if combo in used or not _user32.RegisterHotKey(self._hwnd, i, *combo):
+                    raise OSError("already in use")
+                used.add(combo)
+                self._hotkey_filter.bind(i, action)
+            except Exception:
+                self._hotkey_bad.append(str(key))
+        self._show_lock_state()
+
+    # ----- typing hotkey -------------------------------------------------
+    def toggle_typing(self):
+        """Cursor into the typing box, or back to the window you were in. Works
+        while locked too: the mouse still passes through."""
+        if self.isActiveWindow() and self._reverse_edit.hasFocus():
+            self._leave_typing()
+            return
+        self._note_other_window()
+        self._compose.setVisible(True)
+        self.raise_()
+        self.activateWindow()
+        self._reverse_edit.setFocus()
+
+    def _note_other_window(self):
+        """Remember the window in front, to give the keyboard back to it."""
+        front = _user32.GetForegroundWindow()
+        ours = {int(w.winId()) for w in QApplication.topLevelWidgets() if w.isVisible()}
+        if front and front not in ours:
+            self._other_window = front
+
+    def _leave_typing(self):
+        self._reverse_edit.clearFocus()
+        if self.locked:
+            self._compose.setVisible(False)
+        other = getattr(self, "_other_window", None)
+        if other and _user32.IsWindow(other):
+            _user32.SetForegroundWindow(other)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape:
+            self._leave_typing()
+        else:
+            super().keyPressEvent(event)
+
+    def _show_lock_state(self):
+        """Impossible to miss: the whole title bar changes when locked."""
+        bad = getattr(self, "_hotkey_bad", [])
+        if bad:
+            text, bg, fg = f"{' and '.join(bad)} not available: change it in ⚙ ", "#5a1f1f", "#ffffff"
+        elif self.locked:
+            text, bg, fg = f"\U0001F512 LOCKED · {self.cfg.HOTKEY} ", "#7a4a00", "#ffffff"
+        else:
+            text, bg, fg = f"\U0001F513 {self.cfg.HOTKEY} ", _HEADER_BG, _LOCK_FG
+        self._lock_lbl.setText(text)
+        self._lock_lbl.setToolTip("Lock: the mouse passes through the overlay. The same key unlocks it.")
+        self._lock_lbl.setStyleSheet(f"color: {fg}; font-weight: bold; background: transparent;")
+        self._header.setStyleSheet(f"QFrame {{ background-color: {_rgba(bg, self._back if bg == _HEADER_BG else max(self._back, 0.6))}; }}"
+                                   "QLabel { background: transparent; }")
+        self._reverse_edit.setPlaceholderText(f"type here ({self.cfg.HOTKEY_TYPE}), Enter: translated + copied")
 
     # ----- dragging --------------------------------------------------------
     def _drag_start(self, event):
@@ -1178,12 +1389,20 @@ class Overlay(QWidget):
         g.addWidget(self._lock_chk, r, 0, 1, 3)
         r += 1
 
-        g.addWidget(QLabel("Opacity"), r, 0)
+        g.addWidget(QLabel("Background opacity"), r, 0)
         sc = QSlider(Qt.Horizontal)
-        sc.setRange(10, 100)
+        sc.setRange(0, 100)
         sc.setValue(int(round(float(self.cfg.get("WINDOW_ALPHA")) * 100)))
         sc.valueChanged.connect(self._on_opacity)
         g.addWidget(sc, r, 1, 1, 3)
+        r += 1
+
+        g.addWidget(QLabel("Text opacity"), r, 0)
+        st = QSlider(Qt.Horizontal)
+        st.setRange(20, 100)
+        st.setValue(int(round(float(self.cfg.get("TEXT_ALPHA")) * 100)))
+        st.valueChanged.connect(self._on_text_opacity)
+        g.addWidget(st, r, 1, 1, 3)
         r += 1
 
         g.addWidget(QLabel("Poll interval (s)"), r, 0)
@@ -1193,11 +1412,22 @@ class Overlay(QWidget):
         r += 1
 
         g.addWidget(QLabel("Lock hotkey"), r, 0)
-        self._hotkey_edit = QLineEdit(str(self.cfg.get("HOTKEY")))
-        g.addWidget(self._hotkey_edit, r, 1, 1, 2)
-        save_hk = QPushButton("Save")
-        save_hk.clicked.connect(self._save_hotkey)
-        g.addWidget(save_hk, r, 3)
+        self._hotkey_edit = HotkeyEdit(self.cfg.get("HOTKEY"), self._save_hotkeys, self._hotkeys_listen)
+        g.addWidget(self._hotkey_edit, r, 1, 1, 3)
+        r += 1
+        g.addWidget(QLabel("Typing hotkey"), r, 0)
+        self._hotkey_type_edit = HotkeyEdit(self.cfg.get("HOTKEY_TYPE"), self._save_hotkeys,
+                                            self._hotkeys_listen)
+        g.addWidget(self._hotkey_type_edit, r, 1, 1, 3)
+        r += 1
+        agent = QPushButton("Open agent trace and video memory")
+        agent.clicked.connect(self.open_agent_window)
+        g.addWidget(agent, r, 0, 1, 4)
+        r += 1
+        self._report_btn = QPushButton("Something wrong? Copy problem report")
+        self._report_btn.setToolTip("Checks the graphics card, Ollama and the AI's speed. No chat text.")
+        self._report_btn.clicked.connect(self._copy_report)
+        g.addWidget(self._report_btn, r, 0, 1, 4)
         return sec
 
     def _build_translation_section(self, win):
@@ -1329,11 +1559,18 @@ class Overlay(QWidget):
         except Exception as e:
             self._set_settings_status(f"save failed: {e}", ok=False)
 
+    def _on_text_opacity(self, value):
+        if self._building:
+            return
+        self.cfg.set("TEXT_ALPHA", max(0.2, min(1.0, value / 100.0)))
+        self._apply_opacity()
+        self._schedule_save()
+
     def _on_opacity(self, value):
         if self._building:
             return
         self.cfg.set("WINDOW_ALPHA", max(0.0, min(1.0, value / 100.0)))
-        self._apply_layered_attrs()
+        self._apply_opacity()
         self._schedule_save()
 
     def _on_lock_toggle(self, checked):
@@ -1349,17 +1586,61 @@ class Overlay(QWidget):
         self.cfg.set("POLL_SECONDS", val)
         self._schedule_save()
 
-    def _save_hotkey(self):
-        val = self._hotkey_edit.text().strip().lower()
-        if not val:
-            self._set_settings_status("hotkey can't be empty", ok=False)
+    def _copy_report(self):
+        self._report_btn.setEnabled(False)
+        self._report_btn.setText("Checking… (up to a few minutes when something is wrong)")
+
+        def work():
+            import config
+            from agentic import diagnose
+            text = diagnose.report(self.cfg, config.VERSION, str(self.cfg.OLLAMA_URL).rstrip("/"))
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "problem_report.txt")
+            try:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+            except OSError:
+                pass
+
+            def show():
+                QApplication.clipboard().setText(text)
+                self.set_status("problem report copied: paste it to whoever helps you", ok=True)
+                try:
+                    self._report_btn.setText("Copied. Paste it with Ctrl+V")
+                    self._report_btn.setEnabled(True)
+                except RuntimeError:
+                    pass                     # Settings was closed meanwhile
+            self.call_soon(show)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _hotkeys_listen(self, on):
+        """While a new hotkey is being pressed, the old ones are off."""
+        if on:
+            for i in (1, 2):
+                _user32.UnregisterHotKey(self._hwnd, i)
+        else:
+            self.register_hotkeys(self.cfg.HOTKEY, self.cfg.HOTKEY_TYPE)
+
+    def _save_hotkeys(self):
+        lock = self._hotkey_edit.text().strip().lower()
+        typ = self._hotkey_type_edit.text().strip().lower()
+        try:
+            if _parse_hotkey(lock) == _parse_hotkey(typ):
+                raise ValueError("the two hotkeys must be different")
+        except ValueError as e:
+            self._set_settings_status(str(e), ok=False)
+            self._hotkey_edit.setText(str(self.cfg.HOTKEY))
+            self._hotkey_type_edit.setText(str(self.cfg.HOTKEY_TYPE))
             return
-        self.cfg.set("HOTKEY", val)
+        self.cfg.set("HOTKEY", lock)
+        self.cfg.set("HOTKEY_TYPE", typ)
         self._schedule_save()
-        self.set_locked(self.locked)
         if self._on_save:
-            self._on_save({"HOTKEY"})
-        self._set_settings_status(f"lock hotkey set to {val}", ok=True)
+            self._on_save({"HOTKEY", "HOTKEY_TYPE"})
+        bad = getattr(self, "_hotkey_bad", [])
+        if bad:
+            self._set_settings_status(f"{' and '.join(bad)} is used by another app: pick another", ok=False)
+        else:
+            self._set_settings_status(f"lock: {lock} · typing: {typ}", ok=True)
 
     def _set_settings_status(self, text, ok=None):
         color = _MUTED_FG
@@ -1399,8 +1680,8 @@ class Overlay(QWidget):
         self._apply_say_langs()
 
     def changeEvent(self, event):
-        """Whenever the overlay becomes the active window (clicked, or
-        unlocked with the hotkey), the keyboard goes to the typing box."""
+        """Clicking the unlocked overlay puts the keyboard in the typing box.
+        Locked: the typing box is only there while you type."""
         super().changeEvent(event)
         try:
             from PySide6.QtCore import QEvent
@@ -1408,6 +1689,8 @@ class Overlay(QWidget):
                     and not self.locked and not self._reverse_edit.hasFocus()
                     and not isinstance(QApplication.focusWidget(), (QComboBox, QLineEdit))):
                 self._reverse_edit.setFocus()
+            elif event.type() == QEvent.ActivationChange and self.locked and not self.isActiveWindow():
+                self._compose.setVisible(False)
         except (AttributeError, RuntimeError):
             pass
 
@@ -1516,13 +1799,12 @@ class Overlay(QWidget):
     _USER_FG = _USER_ACCENT   # one source of truth for the accent colour
 
     def _row_html(self, original, user, text, zebra, fixed=False, color=None):
-        bg = _ZEBRA_A if zebra else _ZEBRA_B
         parts = []
         if bool(self.cfg.SHOW_ORIGINAL) and original:
             parts.append(
-                f'<p style="margin:0; padding:4px 8px 0 8px; background-color:{bg}; '
+                f'<p style="margin:0; padding:4px 8px 0 8px; '
                 f'font-family:\'{self.cfg.FONT_FAMILY}\'; font-size:{max(8, int(self.cfg.FONT_SIZE) - 2)}pt; '
-                f'color:{_MUTED_FG};">{html.escape(original)}</p>')
+                f'color:{_MUTED_FG if self._back >= 0.6 else "#c4c4d0"};">{html.escape(original)}</p>')
         # The name keeps its colour from the chat, so a line is easy to match
         # with the original; plain white/grey names use the accent colour.
         prefix = (f'<b style="color:{color or self._USER_FG};">{html.escape(user)}: </b>'
@@ -1531,7 +1813,7 @@ class Overlay(QWidget):
             prefix += f'<span style="color:{_USER_ACCENT};">&#9998; </span>'
 
         parts.append(
-            f'<p style="margin:0; padding:2px 8px 6px 8px; background-color:{bg}; '
+            f'<p style="margin:0; padding:2px 8px 6px 8px; '
             f'font-family:\'{self.cfg.FONT_FAMILY}\'; font-size:{int(self.cfg.FONT_SIZE)}pt; '
             f'color:{_TEXT_FG};">{prefix}{html.escape(text)}</p>')
         return "".join(parts)
@@ -1555,6 +1837,7 @@ class Overlay(QWidget):
         if color and not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
             color = None
         lbl.setText(self._row_html(original, user, text, zebra, color=color))
+        self._style_row(lbl, zebra)
         entry = {"widget": lbl, "original": original, "user": user, "text": text,
                  "zebra": zebra, "id": event.get("id"), "order": event.get("order"),
                  "color": color}
@@ -1673,7 +1956,8 @@ class Overlay(QWidget):
             self.cfg.save()
         except Exception:
             pass
-        _user32.UnregisterHotKey(self._hwnd, 1)
+        for i in (1, 2):
+            _user32.UnregisterHotKey(self._hwnd, i)
         if self._on_close:
             try:
                 self._on_close()

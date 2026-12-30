@@ -126,12 +126,28 @@ def ensure_ollama(report):
     raise SetupError("Ollama installed but couldn't be located — restart the app.")
 
 
+def _serve(exe):
+    """Start Ollama's server. Its log goes next to the app: it says why a
+    graphics card isn't used (see agentic/diagnose.py)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ollama_server.log")
+    try:
+        out = open(path, "w", encoding="utf-8")
+    except OSError:
+        out = subprocess.DEVNULL
+    try:
+        subprocess.Popen([exe, "serve"], creationflags=_NO_WINDOW, stdin=subprocess.DEVNULL,
+                         stdout=out, stderr=subprocess.STDOUT)
+    finally:
+        if out is not subprocess.DEVNULL:
+            out.close()                       # the server keeps its own handle
+
+
 def ensure_server(exe, report):
     if server_up():
         return
     report("Starting Ollama...")
     try:
-        subprocess.Popen([exe, "serve"], creationflags=_NO_WINDOW)
+        _serve(exe)
     except Exception as e:
         raise SetupError(f"couldn't start Ollama: {e}") from e
     for _ in range(40):
@@ -336,7 +352,7 @@ def quick_start(wait=15):
         return False                      # genuinely not installed
     if not server_up(timeout=2):
         try:
-            subprocess.Popen([exe, "serve"], creationflags=_NO_WINDOW)
+            _serve(exe)
         except Exception:
             return False
         deadline = time.monotonic() + wait
