@@ -198,7 +198,7 @@ class RegionPicker(QWidget):
         screen = QApplication.primaryScreen().virtualGeometry()
         self.setGeometry(screen)
         hint = QLabel(
-            "Drag a rectangle around the GunZ chat box  ·  Esc to cancel", self)
+            "Drag a rectangle around the chat messages  ·  Esc to cancel", self)
         hint.setStyleSheet(
             "background-color: #16161d; color: #f2f2f5; padding: 6px 12px; "
             "border-radius: 4px; font-size: 11pt;")
@@ -223,6 +223,13 @@ class RegionPicker(QWidget):
     def mousePressEvent(self, event):
         self._origin = event.position().toPoint()
         self._current = self._origin
+        self._origin_px = self._cursor_px()
+
+    @staticmethod
+    def _cursor_px():
+        """The mouse position in real screen pixels, as Windows reports it."""
+        pt = wintypes.POINT()
+        return (pt.x, pt.y) if _user32.GetCursorPos(ctypes.byref(pt)) else None
 
     def mouseMoveEvent(self, event):
         if self._origin:
@@ -235,6 +242,13 @@ class RegionPicker(QWidget):
         rect = QRect(self._origin, event.position().toPoint()).normalized()
         if rect.width() < 20 or rect.height() < 10:
             self._finish(None)
+            return
+        # Real pixels straight from Windows: right on every monitor, also when
+        # they use different display scaling.
+        a, b = self._origin_px, self._cursor_px()
+        if a and b and abs(a[0] - b[0]) >= 20 and abs(a[1] - b[1]) >= 10:
+            self._finish((min(a[0], b[0]), min(a[1], b[1]),
+                          max(a[0], b[0]), max(a[1], b[1])))
             return
         origin_screen = self.mapToGlobal(QPoint(0, 0))
         left = origin_screen.x() + rect.left()

@@ -557,7 +557,7 @@ class App:
             self.overlay.enqueue({
                 "original": "",
                 "text": "No chat region set yet. Click the gear icon, then "
-                        "'Select chat region…', and drag a box around GunZ's chat log."})
+                        "'Select chat region…', and drag a box around the chat messages."})
             self.overlay.set_locked(False)
             self.overlay.open_settings()
 

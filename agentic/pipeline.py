@@ -359,7 +359,10 @@ class AgenticPipeline:
         and ends, badges, reply quotes, emote-only messages, system notices.
         No layout rules per site."""
         bands = lines.find_bands(img)
-        if bands and bands[-1][1] >= img.height - 1:
+        if not bands:
+            self.overlay.set_status("no text found in the chat box: select the region again", ok=False)
+            return []
+        if bands[-1][1] >= img.height - 1:
             bands = bands[:-1]              # still scrolling in: read it next frame
         keys = [lines.line_key(lines.crop_line(img, band)) for band in bands]
         # Bottom-up. Anything already read at the very bottom is passed over
@@ -409,6 +412,7 @@ class AgenticPipeline:
         t0 = time.perf_counter()
         learned = self.learner.entries()
         out, futs, got = [], [], []
+        english = [0]
         top = max(0, bands[0][0] - 2)
         bottom = min(img.height, bands[-1][1] + 2)
         crop = img.crop((0, top, img.width, bottom))
@@ -437,8 +441,9 @@ class AgenticPipeline:
                         if final and e.get("color") != final:
                             e["color"] = final
                             self.overlay.set_row_color(e["id"], final)
-            except Exception:
-                pass
+            except Exception as e:
+                review_log.record("agentic_error", error=f"show: {e}")
+                self.overlay.set_status(f"translation failed: {e}", ok=False)
             finally:
                 self._pending.discard(it["pending_key"])
 
@@ -469,6 +474,7 @@ class AgenticPipeline:
             lang, sure = langid.detect(msg, self.viewers.main_language(user))
             self.viewers.note(user, lang, msg)
             if lang == "English" and bool(self.s.SKIP_ENGLISH):
+                english[0] += 1
                 return
             if m["kind"] == "system" and not sure:
                 return              # site notices ("Welcome to x's chat room!") unless clearly foreign
@@ -510,7 +516,8 @@ class AgenticPipeline:
                 if e is not None and nm.get("hex") and e.get("color") != nm["hex"]:
                     e["color"] = nm["hex"]
                     self.overlay.set_row_color(e["id"], nm["hex"])
-        self.overlay.set_status(f"{len(found)} message(s) read in {time.perf_counter() - t0:.2f}s",
+        self.overlay.set_status(f"{len(found)} message(s) read in {time.perf_counter() - t0:.2f}s"
+                                + (f" · {english[0]} already English" if english[0] else ""),
                                 ok=True)
         return out
 
@@ -574,6 +581,7 @@ class AgenticPipeline:
 
     def _capture_worker(self):
         self._beat = time.time()
+        last_region = None
         threading.Thread(target=self._watchdog, daemon=True).start()
         while not self.app.stop_evt.is_set():
             self._beat = time.time()
@@ -581,6 +589,11 @@ class AgenticPipeline:
             if not region:
                 time.sleep(0.5)
                 continue
+            if tuple(region) != last_region:
+                # A new box: read what is in it now, also lines seen before.
+                last_region = tuple(region)
+                self.seen = lines.SeenLines()
+                self.overlay.set_status("reading the chat box…")
             try:
                 img = ocr.capture(tuple(region))
                 self.process_frame(img)

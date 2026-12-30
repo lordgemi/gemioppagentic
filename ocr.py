@@ -122,7 +122,9 @@ def _get_ocr(lang):
 def capture(region):
     """region: (left, top, right, bottom) in absolute desktop pixels."""
     left, top, right, bottom = region
-    return ImageGrab.grab(bbox=(left, top, right, bottom))
+    # all_screens: without it Pillow only sees the MAIN monitor, and a chat box
+    # on a second one came back black (no text, nothing ever translated).
+    return ImageGrab.grab(bbox=(left, top, right, bottom), all_screens=True)
 
 
 def boost_text(img, cutoff=110):
