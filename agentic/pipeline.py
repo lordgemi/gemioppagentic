@@ -111,6 +111,7 @@ class AgenticPipeline:
         self.paddle = PaddleSecondOpinion() if bool(s.PADDLE_SECOND_OPINION) else None
         self.session, self.viewers = Session(), Viewers()
         self.seen = lines.SeenLines()
+        self.floor = lines.ChatFloor()
         self._mt_cache = collections.OrderedDict()
         self._show_lock = threading.Lock()
         self._pending = set()                 # (user, text) of messages still being translated
@@ -371,7 +372,7 @@ class AgenticPipeline:
         # it made every later frame look like "nothing new". Then the new
         # lines are the unread ones above it, up to the first line already
         # read: chat only grows at the bottom, so everything above was read.
-        end = len(bands)
+        end = self.floor.cut(bands, keys)     # the site's own input field isn't chat
         while end > 0 and keys[end - 1] in self.seen:
             end -= 1
         if end == 0:
@@ -424,7 +425,11 @@ class AgenticPipeline:
             short = slang_lexicon.whole_line(it["msg"], learned)
             if short is not None:
                 return short, None, "dictionary"
+            t = time.perf_counter()
             eng, mconf = self.translate(it["user"], it["msg"], it["lang"])
+            if time.perf_counter() - t > 5:
+                review_log.record("slow_translation", seconds=round(time.perf_counter() - t, 1),
+                                  model=self.mt_model)
             return eng, mconf, "translator"
 
         def done(it, fut):
@@ -516,8 +521,15 @@ class AgenticPipeline:
                 if e is not None and nm.get("hex") and e.get("color") != nm["hex"]:
                     e["color"] = nm["hex"]
                     self.overlay.set_row_color(e["id"], nm["hex"])
+        if _sec > 5 or ollama.LAST_LOAD_S > 1:
+            # On record for "why was it slow?": a reload means the model had
+            # been pushed out of video memory by something else.
+            review_log.record("slow_read", seconds=round(_sec, 1), lines=len(rel),
+                              model_load_s=round(ollama.LAST_LOAD_S, 1))
         self.overlay.set_status(f"{len(found)} message(s) read in {time.perf_counter() - t0:.2f}s"
-                                + (f" · {english[0]} already English" if english[0] else ""),
+                                + (f" · {english[0]} already English" if english[0] else "")
+                                + (f" · slow: model reloaded ({ollama.LAST_LOAD_S:.0f}s), "
+                                   "video memory is full" if ollama.LAST_LOAD_S > 3 else ""),
                                 ok=True)
         return out
 
@@ -593,6 +605,7 @@ class AgenticPipeline:
                 # A new box: read what is in it now, also lines seen before.
                 last_region = tuple(region)
                 self.seen = lines.SeenLines()
+                self.floor = lines.ChatFloor()
                 self.overlay.set_status("reading the chat box…")
             try:
                 img = ocr.capture(tuple(region))

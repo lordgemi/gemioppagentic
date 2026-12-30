@@ -356,3 +356,43 @@ class SeenLines:
         self._d.move_to_end(key)
         while len(self._d) > self.cap:
             self._d.popitem(last=False)
+
+
+class ChatFloor:
+    """Where the chat ends inside the capture box, learned from what scrolls.
+
+    A box often includes the site's own input field or a "Followers-Only
+    Chat" bar. Text changing there (you typing or pasting) looked like a new
+    message and hid the real ones above it until the field was empty again.
+    Chat lines move up; the site's bar and field stay put. So a line that
+    stayed in place while the lines above it moved up, twice, is where chat
+    ends, and everything from there down is ignored. If a line from below
+    ever scrolls up past it, it was chat after all and the floor is dropped."""
+
+    def __init__(self):
+        self.y, self._prev, self._cand, self._hits = None, {}, None, 0
+
+    def cut(self, bands, keys):
+        """-> how many of the bands (from the top) are chat."""
+        now = {}
+        for (a, _b), k in zip(bands, keys):
+            now[k] = None if k in now else a          # None: not unique
+        both = [(self._prev[k], a) for k, a in now.items()
+                if a is not None and self._prev.get(k) is not None]
+        if now != self._prev:
+            self._prev = now
+        moved = [(p, a) for p, a in both if p - a > 1]
+        if self.y is not None and any(p >= self.y - 1 and a < self.y - 1 for p, a in moved):
+            self.y, self._cand, self._hits = None, None, 0
+        if len(moved) >= 2:
+            low = max(a for _p, a in moved)
+            still = sorted(a for p, a in both if abs(p - a) <= 1 and a > low)
+            if still:
+                same = self._cand is not None and abs(self._cand - still[0]) <= 1
+                self._hits = self._hits + 1 if same else 1
+                self._cand = still[0]
+                if self._hits >= 2:
+                    self.y = still[0]
+        if self.y is None:
+            return len(bands)
+        return sum(1 for a, _b in bands if a < self.y - 1)

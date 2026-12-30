@@ -16,6 +16,8 @@ URL = "http://127.0.0.1:11434"
 FAST_PATH_IDLE = threading.Event()
 FAST_PATH_IDLE.set()
 
+LAST_LOAD_S = 0.0      # time the last chat read spent loading the model (0 = it was ready)
+
 
 def png_b64(img):
     buf = io.BytesIO()
@@ -106,13 +108,18 @@ def chat_lines(model, messages, on_line, num_predict=400, keep_alive="30m", time
             "keep_alive": keep_alive, "options": {"temperature": 0, "num_predict": num_predict}}
     req = urllib.request.Request(url + "/api/chat", json.dumps(body).encode(),
                                  {"Content-Type": "application/json"})
+    global LAST_LOAD_S
+    LAST_LOAD_S = 0.0
     t0, buf, full = time.perf_counter(), "", []
     r = urllib.request.urlopen(req, timeout=timeout)
     try:
         for raw in r:
             if not raw.strip():
                 continue
-            piece = (json.loads(raw).get("message") or {}).get("content") or ""
+            chunk = json.loads(raw)
+            if chunk.get("load_duration"):
+                LAST_LOAD_S = chunk["load_duration"] / 1e9
+            piece = (chunk.get("message") or {}).get("content") or ""
             full.append(piece)
             buf += piece
             while "\n" in buf:
