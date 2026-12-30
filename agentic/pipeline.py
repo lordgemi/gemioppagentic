@@ -122,6 +122,7 @@ class AgenticPipeline:
         self.floor = lines.ChatFloor()
         self._prev_keys = []                  # the chat lines of the last capture, in order
         self._at_newest = True                # False while the chat is scrolled back
+        self._whole_mode, self._whole_t, self._whole_wait = False, 0.0, 1.0
         self._log = collections.deque(maxlen=60)    # [user, text] of every message read, in order
         self._banner_state, self._gpu_note = "", ""
         self._mt_cache = collections.OrderedDict()
@@ -434,6 +435,10 @@ class AgenticPipeline:
                 self._say("bad", "No text found in the chat box",
                           "Click ⚙, then 'Select chat region…', and drag the box around the chat messages again.")
             return []
+        if (lines.flatness(img) < 0.6 or max(b - a for a, b in bands) > max(70, 0.35 * img.height)
+                or (len(bands) == 1 and bands[0][1] >= img.height - 1)):
+            return self._read_whole(img)
+        self._whole_mode = False
         if bands[-1][1] >= img.height - 1:
             bands = bands[:-1]              # still scrolling in: read it next frame
         keys = [lines.line_key(lines.crop_line(img, band)) for band in bands]
@@ -488,7 +493,26 @@ class AgenticPipeline:
         finally:
             ollama.FAST_PATH_IDLE.set()
 
-    def _process_new(self, img, bands, keys, n_ctx, followed):
+    def _read_whole(self, img):
+        """Chat on top of a picture or video: text lines can't be told apart
+        from the background by pixels (one giant "line"). The model reads the
+        whole box instead, and the messages are lined up with the ones read
+        before. Slower than following lines, but works on any background."""
+        if not self._whole_mode:
+            self._whole_mode = True
+            self._prev_keys = []
+            self._trace(0, "time", "chat is over a picture: reading the whole box each time")
+        elif time.monotonic() - self._whole_t < self._whole_wait:
+            return []                       # leave the GPU some air: the picture always changes
+        before = list(self._log)
+        try:
+            return self._process_new(img, [(0, img.height)], [], None, False,
+                                     n_lines=max(4, min(24, img.height // 24)))
+        finally:
+            self._whole_t = time.monotonic()
+            self._whole_wait = 1.0 if self._log != before else 2.0      # quiet chat: look less often
+
+    def _process_new(self, img, bands, keys, n_ctx, followed, n_lines=None):
         """Read the new lines in one streamed call. Each message is handled
         the moment the model has written it: translated in parallel and shown
         as soon as it is done (the overlay keeps chat order)."""
@@ -511,6 +535,10 @@ class AgenticPipeline:
 
         def alike(old, new):
             (u, o), (v, m) = old, new
+            if bool(u) != bool(v):          # the name was read as part of the text in one of them
+                a, b = _norm(f"{u} {o}"), _norm(f"{v} {m}")
+                if difflib.SequenceMatcher(None, a, b).ratio() > 0.85:
+                    return True
             return (not u or not v or u == v) and (
                 difflib.SequenceMatcher(None, m, o).ratio() > 0.85 or (len(m) >= 12 and m in o))
 
@@ -563,6 +591,11 @@ class AgenticPipeline:
 
         below = []
 
+        def flush_below():
+            for item in list(below):
+                on_message(*item, sure_chat=True)
+            below.clear()
+
         def on_message(mi, m, sure_chat=False):
             # First read of a box: nameless lines under the last message are the
             # site's own ("Followers-Only Chat", "Send a message"), not chat.
@@ -571,13 +604,15 @@ class AgenticPipeline:
                 if not m["name"] and got:
                     below.append((mi, m))
                     return
-                for item in below:
-                    on_message(*item, sure_chat=True)
-                below.clear()
+                flush_below()
             got.append(m)
             msg, name = m["text"].strip(), m["name"]
+            first, _sp, rest = msg.partition(" ")
+            if n_lines and not name and rest.strip() and first in self.viewers.people:
+                name = m["name"] = first            # "Ana hello" from someone who chats here
+                msg = m["text"] = rest.strip()
             if m["kind"] == "cut":
-                if mi == 0:
+                if mi == 0 and (log or not n_lines):
                     return          # the top row: its start is above what was read (old chat)
                 # Further down, "no name" means the model couldn't read the
                 # name of a NEW message. Dropping it lost the message for good
@@ -628,13 +663,18 @@ class AgenticPipeline:
             fut.add_done_callback(lambda f, it=it: done(it, f))
             futs.append(fut)
 
+        apart = {"apart": True} if n_lines else {}
         if followed or not log:
-            found, _sec = self.reader.read_region(crop, len(rel), on_message)
+            found, _sec = self.reader.read_region(crop, n_lines or len(rel), on_message, **apart)
+            # Over a picture, or where other names were missed too, "no name"
+            # says nothing about being the site's own text: show those lines.
+            if below and (n_lines or any(not m["name"] and m["kind"] != "system" for m in got)):
+                flush_below()
         else:
             # Lost the place: which messages are new is only known once all
             # of them are read.
             held = []
-            found, _sec = self.reader.read_region(crop, len(rel), lambda mi, m: held.append((mi, m)))
+            found, _sec = self.reader.read_region(crop, n_lines or len(rel), lambda mi, m: held.append((mi, m)), **apart)
             rows = [(self.viewers.resolve(m["name"]) if m["name"] else "", _norm(m["text"])) for _i, m in held]
             old, newest = lines.already_read(log, rows, alike)
             self._at_newest = newest or old < len(held)
@@ -649,7 +689,8 @@ class AgenticPipeline:
         last_msg = next((m for m in reversed(found) if m["kind"] == "msg"), None)
         named = [dict(m, name=self.viewers.resolve(m["name"])) if m.get("name") else dict(m)
                  for m in found]
-        lines.assign_colours(crop, rel, named, self._name_colours, vote=True)
+        if n_lines is None:
+            lines.assign_colours(crop, rel, named, self._name_colours, vote=True)
         with self._show_lock:
             if last_msg is not None:
                 last_msg["at_edge"] = True

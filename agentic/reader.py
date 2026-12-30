@@ -66,12 +66,14 @@ def _clean_name(name):
     return name
 
 
-def parse_region(text):
+def parse_region(text, apart=False):
     """The model's 'username | colour | message' rows -> messages:
     [{"name": str|None, "colour": word|None, "text": str, "kind": "msg"|"cut"|"system"}]
     'name: message' rows (format drift) are accepted too. Reply quotes are
     dropped only when the model labels them QUOTE *and* the text reads as a
-    quote, or the text has a reply phrase *and* an @mention."""
+    quote, or the text has a reply phrase *and* an @mention.
+    apart: nameless rows are messages of their own (the names couldn't be told
+    from the text), not pieces of one message cut off at the top."""
     out = []
     for raw in text.splitlines():
         row = raw.strip(" `*-\u2022")
@@ -102,6 +104,9 @@ def parse_region(text):
             if m and m.group(2).strip() and cand and " " not in cand \
                     and not m.group(2).startswith("//"):
                 name, body = cand, m.group(2).strip()
+        head, colon, rest = body.partition(":")
+        if colon and rest.strip() and _clean_name(head.strip()).lower() == name.lower() != "":
+            body = rest.strip()                   # "Ana | Ana : hello": the name was written twice
         colour = colour if colour in COLOURS else None
         upper = name.upper()
         if upper == "SYSTEM" and _MENTION_START.match(body):
@@ -112,7 +117,7 @@ def parse_region(text):
                 continue
             name = "SYSTEM"                       # labelled QUOTE but reads like a message
         if name in ("?", ""):
-            if out and out[-1]["kind"] == "cut":
+            if not apart and out and out[-1]["kind"] == "cut":
                 out[-1]["text"] += " " + body     # nameless rows in a row: one cut-off message
             else:
                 out.append({"name": None, "colour": None, "text": body, "kind": "cut"})
@@ -141,7 +146,7 @@ class VisionReader:
                         if l.strip(" `"))
         return text, (info["min_prob"] if info["min_prob"] is not None else 0.0), info["seconds"]
 
-    def read_region(self, crop, n_lines, on_message=None, zoom=None):
+    def read_region(self, crop, n_lines, on_message=None, zoom=None, apart=False):
         """Everything new in the chat in one call -> (messages, seconds).
 
         Streamed: on_message(index, message) fires as soon as a message is
@@ -155,7 +160,7 @@ class VisionReader:
 
         def on_line(line):
             rows.append(line)
-            found = parse_region("\n".join(rows))
+            found = parse_region("\n".join(rows), apart)
             while len(final) < len(found) - 1:                 # all but the last are final
                 final.append(found[len(final)])
                 if on_message:
@@ -165,7 +170,7 @@ class VisionReader:
             self.model, [{"role": "user", "content": REGION_PROMPT,
                           "images": [ollama.png_b64(img)]}],
             on_line, num_predict=60 + 45 * n_lines, url=self.url)
-        found = parse_region(text)
+        found = parse_region(text, apart)
         while len(final) < len(found):
             final.append(found[len(final)])
             if on_message:

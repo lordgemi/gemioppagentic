@@ -20,6 +20,16 @@ def _ink_mask(arr):
     return np.abs(arr.astype(int) - bg).sum(axis=2) > INK
 
 
+def flatness(img):
+    """Share of the box's edge that has the background colour. A chat panel is
+    mostly one colour there (0.8 to 1); a game or video behind the chat isn't."""
+    a = np.asarray(img.convert("RGB"))
+    edge = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]]).reshape(-1, 3)
+    vals, counts = np.unique(edge // 8, axis=0, return_counts=True)
+    bg = vals[counts.argmax()] * 8 + 4
+    return float((np.abs(edge.astype(int) - bg).sum(axis=1) <= INK).mean())
+
+
 def _blobs(mask, min_gap=3):
     """Word/picture blobs on one line: [(x0, x1, top, height)], split by
     at least min_gap empty columns."""
