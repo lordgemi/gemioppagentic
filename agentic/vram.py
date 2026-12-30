@@ -87,7 +87,7 @@ class Monitor:
 
     def __init__(self, url, models, back, every=0.5):
         self.url, self.models, self.back, self.every = url, list(models), back, every
-        self._files, self._pids = {}, {}
+        self._files, self._pids, self._ps = {}, {}, {}
         self._stop = threading.Event()
         threading.Thread(target=self._run, daemon=True).start()
 
@@ -110,12 +110,21 @@ class Monitor:
             except Exception:
                 pass
 
+    def _loaded(self):
+        """{model: video memory} as Ollama itself reports it."""
+        try:
+            with urllib.request.urlopen(self.url.rstrip("/") + "/api/ps", timeout=3) as r:
+                return {m["name"].removesuffix(":latest"): int(m.get("size_vram") or 0)
+                        for m in json.loads(r.read()).get("models", [])}
+        except Exception:
+            return {}
+
     def _run(self):
         try:
             c = Counters()
         except Exception:
             return
-        next_learn = 0.0
+        next_learn = next_ps = 0.0
         while not self._stop.is_set():
             try:
                 if len(set(self._files.values())) < len(self.models) and time.monotonic() > next_learn:
@@ -126,11 +135,21 @@ class Monitor:
                 out = dict.fromkeys(self.models, 0)
                 for p, used in pids.items():
                     if self._pids[p] is None:
-                        m = re.search(r"--model\s+\"?\S*sha256-([0-9a-f]{64})", command_line(p))
-                        self._pids[p] = m.group(1) if m else ""
+                        line = command_line(p)
+                        # the first file after --model; its path may have spaces in it
+                        m = re.search(r"(?:--model|\s-m)[\s=].*?sha256-([0-9a-f]{64})", line)
+                        # not readable yet (just started): ask again next time
+                        self._pids[p] = m.group(1) if m else ("" if line else None)
                     name = self._files.get(self._pids[p])
                     if name:
                         out[name] += used
+                missing = [m for m in self.models if not out[m]]
+                if missing:
+                    if time.monotonic() > next_ps:      # no process found for it: is it really not loaded?
+                        self._ps = self._loaded()
+                        next_ps = time.monotonic() + 2
+                    for m in missing:
+                        out[m] = self._ps.get(m, 0)
                 self.back(card, out)
             except Exception:
                 pass
